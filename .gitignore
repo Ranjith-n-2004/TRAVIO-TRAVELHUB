@@ -1,0 +1,21 @@
+# Local settings and Firebase credentials
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# Python and Django
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+db.sqlite3
+
+# Node and Vite
+node_modules/
+dist/
+
+# Operating system files
+Thumbs.db
+.DS_Store

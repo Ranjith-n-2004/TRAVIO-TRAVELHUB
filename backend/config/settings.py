@@ -13,23 +13,33 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# BASE_DIR is backend/. The local .env lives one level up, beside requirements.txt.
+# Variables already set in the shell take priority over values from the file.
+load_dotenv(BASE_DIR.parent / ".env", override=False)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Environment values are strings. Only an explicit "true" enables debug pages.
+DEBUG = os.getenv("DJANGO_DEBUG", "false").strip().lower() == "true"
 
-# Use a development-only fallback for local runs.
-if DEBUG:
-    SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "insecure-local-development-only")
-else:
-    SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+# Django signs data with this key. Stop early if the developer forgot to set it.
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "Set DJANGO_SECRET_KEY in the environment or follow the .env setup in README.md."
+    )
 
-ALLOWED_HOSTS = []
+# Turn a comma-separated list into individual hostnames and skip empty entries.
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
 
 
 # Application definition

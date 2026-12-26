@@ -32,6 +32,20 @@ Skip the first line if you already have a virtual environment.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+Create a local `.env` once per checkout. Skip this command if the file already
+exists. It fills the empty key in `.env.example` with a random value.
+
+```powershell
+python -c "import secrets, pathlib; open('.env', 'x').write(pathlib.Path('.env.example').read_text().replace('DJANGO_SECRET_KEY=', 'DJANGO_SECRET_KEY=' + secrets.token_urlsafe(64)))"
+```
+
+Keep `.env` private. Commit only the blank template. Shell variables take
+priority over the file. Without a file, set `DJANGO_SECRET_KEY` and
+`DJANGO_ALLOWED_HOSTS` in the environment. Debug mode defaults to off.
+
+```powershell
 python backend/manage.py check
 python backend/manage.py runserver
 ```
@@ -46,5 +60,4 @@ pending migrations for its built-in apps.
 
 The project uses Django's default SQLite configuration for now. Firestore
 integration is still to come.
-The current settings enable debug mode with a local development key.
-Keep this configuration local.
+The template enables debug mode for local development only.

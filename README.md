@@ -36,11 +36,15 @@ python backend/manage.py check
 python backend/manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ to see Django's welcome page. Press Ctrl+C
-to stop the server. Django may warn about pending migrations for its built-in
-apps. The welcome page works before those migrations run.
+Open http://127.0.0.1:8000/api/health/ to check that Django responds with
+HTTP 200 and `{"status": "ok"}`. The root URL `/` has no route and returns 404.
+Press Ctrl+C to stop the server.
+
+Run the tests from the repository root with `python backend/manage.py test backend`.
+The health check works without database access, even if Django warns about
+pending migrations for its built-in apps.
 
 The project uses Django's default SQLite configuration for now. Firestore
-and the planned `GET /api/health/` endpoint are still to come.
+integration is still to come.
 The current settings enable debug mode with a local development key.
 Keep this configuration local.

@@ -1,12 +1,15 @@
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
+from rest_framework.decorators import api_view, authentication_classes, renderer_classes
+from rest_framework.renderers import JSONRenderer
+from rest_framework.response import Response
 
 
-# This decorator checks the HTTP method before the function runs.
-# Only GET requests reach health(). Other methods receive HTTP 405.
-@require_GET
+# Only GET calls health(). REST Framework handles OPTIONS and rejects POST with 405.
+@api_view(["GET"])
+# Keep the response in JSON even when a browser prefers HTML.
+@renderer_classes([JSONRenderer])
+# This public check needs no user lookup, even if a browser sends a session cookie.
+@authentication_classes([])
 def health(request):
     """Check that Django can respond without contacting a database or Firebase."""
-    # Django passes the incoming request to every view. We need no data from it.
-    # JsonResponse turns this Python dictionary into JSON and defaults to HTTP 200.
-    return JsonResponse({"status": "ok"})
+    # Response holds Python data. JSONRenderer converts it to JSON after the view returns.
+    return Response({"status": "ok"})

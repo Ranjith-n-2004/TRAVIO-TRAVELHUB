@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Django REST Framework uses the app name rest_framework inside Django.
+    'rest_framework',
 ]
 
 MIDDLEWARE = [

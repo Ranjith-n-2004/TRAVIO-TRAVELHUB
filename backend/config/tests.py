@@ -10,6 +10,12 @@ class HealthTests(SimpleTestCase):
         # Parse the JSON so differences in whitespace do not affect the comparison.
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_browser_receives_json(self):
+        # Browsers often prefer HTML but also accept other formats through */*.
+        response = self.client.get("/api/health/", HTTP_ACCEPT="text/html,*/*;q=0.8")
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertEqual(response.json(), {"status": "ok"})
+
     def test_post_is_rejected(self):
         response = self.client.post("/api/health/")
         # HTTP 405 means the URL exists but does not accept this method.

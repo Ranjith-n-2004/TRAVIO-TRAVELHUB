@@ -25,9 +25,22 @@ selection are outside the first release.
 
 ## Development
 
-This repository currently contains the project brief and Git ignore rules.
-There is no application to run yet.
+Run these PowerShell commands from the repository root with Python 3.14.
+Skip the first line if you already have a virtual environment.
 
-The proposed first coding step is a Django endpoint at `GET /api/health/`.
-An automated test will check for HTTP 200 and `{"status":"ok"}`. This will
-let us verify that the API responds locally before connecting Firebase.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python backend/manage.py check
+python backend/manage.py runserver
+```
+
+Open http://127.0.0.1:8000/ to see Django's welcome page. Press Ctrl+C
+to stop the server. Django may warn about pending migrations for its built-in
+apps. The welcome page works before those migrations run.
+
+The project uses Django's default SQLite configuration for now. Firestore
+and the planned `GET /api/health/` endpoint are still to come.
+The current settings enable debug mode with a local development key.
+Keep this configuration local.

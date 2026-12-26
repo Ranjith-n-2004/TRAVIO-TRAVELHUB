@@ -1,6 +1,6 @@
-# TRIVO
+# TRAVIO
 
-TRIVO will help travellers in Bengaluru compare trips to nearby destinations
+TRAVIO will help travellers in Bengaluru compare trips to nearby destinations
 and book places with verified travel operators.
 
 ## First traveller journey

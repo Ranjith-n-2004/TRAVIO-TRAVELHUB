@@ -16,12 +16,28 @@ prices, itineraries and available places without messaging each operator.
 Operators will manage trips and bookings. Online payments and individual seat
 selection are outside the first release.
 
+## Current status
+
+The Django REST Framework backend serves `GET /api/health/` and includes
+automated tests for that endpoint. Django currently uses SQLite. You can
+run the health check locally without MySQL or a cloud account.
+
 ## Planned architecture
 
-- React, TypeScript and Vite will power the web interface.
-- Firebase Authentication will handle sign-in.
-- Django REST Framework will verify identity, check permissions and apply booking rules.
-- Cloud Firestore will store users, trips and bookings.
+| Component | Technology and purpose |
+| --- | --- |
+| Web interface | React, TypeScript and Vite for trip search, bookings and dashboards |
+| API | Django REST Framework for trip availability, booking rules and access checks |
+| Accounts | Django authentication and permissions for travellers, operators and administrators |
+| Database | MySQL 8.4 LTS through the Django ORM for users, trips, departures and bookings |
+
+The next backend step is to connect Django to a local MySQL database.
+Account registration, sign-in and booking APIs are still planned.
+
+We aim to keep the initial hosting budget at INR 0. Options to evaluate before
+deployment include Cloudflare Pages for the frontend and Oracle Cloud
+Infrastructure for Django and MySQL. Deployment depends on free-tier capacity
+and usage limits.
 
 ## Development
 
@@ -58,6 +74,4 @@ Run the tests from the repository root with `python backend/manage.py test backe
 The health check works without database access, even if Django warns about
 pending migrations for its built-in apps.
 
-The project uses Django's default SQLite configuration for now. Firestore
-integration is still to come.
 The template enables debug mode for local development only.

@@ -36,10 +36,10 @@ Firebase tokens out of profile data.
 | Role | What an active account can do |
 | --- | --- |
 | Traveller | Book a trip, view personal bookings and apply to operate trips |
-| Operator | Submit trips and manage only their own trips and related bookings |
+| Operator | Keep traveller booking access, submit trips and manage their own trips and related bookings |
 | Administrator | Review applications and trips, manage accounts and resolve support requests |
 
-Django assigns new accounts the traveller role. The API must ignore role
+Public registration assigns the traveller role. Rejection leaves that role unchanged. The API must ignore role
 claims supplied by the browser. Approving an application and granting the
 operator role happen in one transaction. Only a trusted administrator can
 grant elevated permissions. Suspended or pending accounts cannot book or

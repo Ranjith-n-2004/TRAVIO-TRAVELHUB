@@ -111,6 +111,19 @@ with a registered traveller account. Enter the agency details and confirm with
 `y` to save a real application. The command reads back the application status
 and traveller role from the configured database.
 
+### Set up the first TRAVIO administrator
+
+Use a separate email/password account in Firebase Authentication. Run
+`python backend/manage.py send_verification` and follow the email link.
+Skip traveller registration for this account. Run
+`python backend/manage.py setup_admin` locally, check the displayed email
+and type `CREATE ADMIN` to confirm. Run `python backend/manage.py check_login`
+to verify the role.
+
+The command refuses existing TRAVIO profiles and stops if an administrator
+already exists. This role does not grant access to Django's staff site.
+Operator review endpoints are still pending.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

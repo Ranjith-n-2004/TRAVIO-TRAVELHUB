@@ -22,22 +22,33 @@ The Django REST Framework backend serves `GET /api/health/` and includes
 automated tests for that endpoint. Django currently uses SQLite. You can
 run the health check locally without MySQL or a cloud account.
 
-## Planned architecture
+## MVP architecture
 
-| Component | Technology and purpose |
-| --- | --- |
-| Web interface | React, TypeScript and Vite for trip search, bookings and dashboards |
-| API | Django REST Framework for trip availability, booking rules and access checks |
-| Accounts | Django authentication and permissions for travellers, operators and administrators |
-| Database | MySQL 8.4 LTS through the Django ORM for users, trips, departures and bookings |
+| Component | Technology | Hosting |
+| --- | --- | --- |
+| Web app | React, TypeScript and Vite | Firebase Hosting |
+| Sign-in | Email and password | Firebase Authentication |
+| API | Python and Django REST Framework | Oracle Cloud Infrastructure (OCI) Compute |
+| Database | MySQL through the Django ORM | Oracle MySQL HeatWave |
 
-The next backend step is to connect Django to a local MySQL database.
-Account registration, sign-in and booking APIs are still planned.
+### How a booking will work
 
-We aim to keep the initial hosting budget at INR 0. Options to evaluate before
-deployment include Cloudflare Pages for the frontend and Oracle Cloud
-Infrastructure for Django and MySQL. Deployment depends on free-tier capacity
-and usage limits.
+1. A traveller signs in through Firebase Authentication.
+2. The React app sends the Firebase ID token with the booking request.
+3. Django verifies the token, looks up the traveller by Firebase UID and checks
+   their permissions. Django manages traveller, operator and administrator roles.
+4. Django checks availability and records the booking in a single MySQL
+   transaction so simultaneous requests cannot reserve the same places twice.
+
+### Development and deployment plan
+
+The next step is to connect Django to MySQL 8.4 LTS locally. Sign-in,
+booking APIs and cloud deployment are still pending.
+
+We target INR 0 per month using Firebase Spark and OCI Always Free resources.
+Before deployment, confirm capacity and usage limits for both providers.
+If free resources are unavailable, continue locally and review the budget
+before enabling any paid services.
 
 ## Development
 

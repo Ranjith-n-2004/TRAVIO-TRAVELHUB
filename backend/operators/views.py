@@ -1,3 +1,6 @@
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.pagination import PageNumberPagination
@@ -50,3 +53,46 @@ def admin_applications(request):
     page = pagination.paginate_queryset(applications, request)
     data = AdminApplicationSerializer(page, many=True).data
     return pagination.get_paginated_response(data)
+
+
+@api_view(["POST"])
+@authentication_classes([FirebaseAuthentication])
+@permission_classes([IsTravioAdmin])
+def review_application(request, pk, *, approve):
+    """The URL selects the decision. The token identifies the reviewer."""
+    reason = ""
+    if not approve:
+        reason = request.data.get("rejection_reason") if isinstance(request.data, dict) else None
+        if not isinstance(reason, str) or not reason.strip():
+            return Response({"detail": "A rejection reason is required."}, status=400)
+        reason = reason.strip()
+
+    # Lock the application before checking its status. A second administrator
+    # must wait for the first decision and cannot overwrite it.
+    with transaction.atomic():
+        application = get_object_or_404(OperatorApplication.objects.select_for_update(), pk=pk)
+        if application.applicant_id == request.user.pk:
+            return Response({"detail": "You cannot review your own application."}, status=403)
+        if application.approval_status != OperatorApplication.Status.PENDING:
+            return Response({"detail": "This application has already been reviewed."}, status=409)
+
+        if approve:
+            applicant = User.objects.select_for_update().get(pk=application.applicant_id)
+            if not applicant.is_active or applicant.role != User.Role.TRAVELLER:
+                return Response({"detail": "Only active travellers can become operators."}, status=409)
+            # Update only the role. If saving the review fails, MySQL rolls this back.
+            applicant.role = User.Role.OPERATOR
+            applicant.save(update_fields=["role"])
+            application.approval_status = OperatorApplication.Status.APPROVED
+        else:
+            # Rejection releases the application slot and leaves the user untouched.
+            application.approval_status = OperatorApplication.Status.REJECTED
+
+        application.reviewed_by = request.user
+        application.reviewed_at = timezone.now()
+        application.rejection_reason = reason
+        application.save(update_fields=[
+            "approval_status", "reviewed_by", "reviewed_at", "rejection_reason",
+        ])
+
+    return Response({"id": application.pk, "approval_status": application.approval_status})

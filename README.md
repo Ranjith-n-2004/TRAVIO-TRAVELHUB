@@ -131,7 +131,21 @@ with 20 applications per page. Use `?page=2` for the next page.
 
 Run `python backend/manage.py list_applications` and sign in as the admin
 to see application IDs, agency names and statuses. Use `--page 2` for page two.
-This command is read-only. Approval and rejection are still pending.
+This command is read-only.
+
+### Review a pending application
+
+Use an active admin account. Replace 1 with the application ID from the list.
+Choose one command and confirm with `y` to save the decision.
+
+- `python backend/manage.py review_application 1 approve` grants the operator role.
+- `python backend/manage.py review_application 1 reject` requires a reason.
+  The traveller keeps their account and can submit a new application.
+
+The commands call `POST /api/admin/operators/applications/{id}/approve/` or
+`POST /api/admin/operators/applications/{id}/reject/` with a Firebase Bearer
+token. Rejection requires a JSON body such as `{"rejection_reason":"Please include your service area."}`.
+Both actions record the administrator and review time. Repeat decisions return HTTP 409.
 
 ## Development
 

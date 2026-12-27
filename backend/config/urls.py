@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import path
 
 from accounts.views import me, register
-from operators.views import admin_applications, apply
+from operators.views import admin_applications, apply, review_application
 
 # The leading dot means views.py is in the same Python package as this file.
 from .views import health
@@ -15,6 +15,10 @@ urlpatterns = [
     path('api/auth/me/', me, name='me'),
     path('api/operators/apply/', apply, name='operator-apply'),
     path('api/admin/operators/applications/', admin_applications, name='admin-applications'),
+    path('api/admin/operators/applications/<int:pk>/approve/', review_application,
+         {'approve': True}, name='operator-approve'),
+    path('api/admin/operators/applications/<int:pk>/reject/', review_application,
+         {'approve': False}, name='operator-reject'),
     # Pass health without parentheses so Django can call it when a request arrives.
     # Other code can use reverse("health") to look up this URL by name.
     path('api/health/', health, name='health'),

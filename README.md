@@ -106,6 +106,11 @@ A successful request returns HTTP 201 with the application ID and a
 `pending` approval status. The traveller keeps their current role.
 A second active application returns 409. A rejected applicant can reapply.
 
+To try this locally, run `python backend/manage.py apply_operator` and sign in
+with a registered traveller account. Enter the agency details and confirm with
+`y` to save a real application. The command reads back the application status
+and traveller role from the configured database.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

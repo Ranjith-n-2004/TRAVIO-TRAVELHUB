@@ -1,0 +1,44 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+
+// Run with Django and Vite listening locally and at least one public trip.
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+try {
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5500)
+  for (const width of [1360, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('http://127.0.0.1:5173/')
+    const first = page.locator('article').first()
+    await first.waitFor()
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: process.env.CAPTURE + width + '.png',
+        fullPage: true,
+      })
+    await page.locator('[name=max_price]').fill('99999999')
+    await page.getByText('Search trips').click()
+    await page.getByText('Search results').waitFor()
+    await first.getByText('View trip').click()
+    await page.getByText('Itinerary').waitFor()
+    await page.getByText('Save this trip').click()
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await page.getByRole('button', { name: /^Saved/ }).click()
+    await first.locator('[aria-pressed=true]').click()
+    await page.getByText(/No upcoming trips/).waitFor()
+    await page.locator('[name=search]').fill('no-such-trip-9234')
+    await page.getByText('Search trips').click()
+    await page.getByText(/No trips found/).waitFor()
+    await page.getByText('Clear filters').click()
+    await first.waitFor()
+    console.log('Passed at', width)
+  }
+} finally {
+  await browser.close()
+}

@@ -19,9 +19,28 @@ outside the first release.
 
 ## Current status
 
-The Django REST Framework backend serves `GET /api/health/` and includes
-automated tests for that endpoint. Django is configured for MySQL. The health
-endpoint checks the API only and does not query the database.
+The React discovery page loads public trips from Django and supports search,
+departure date, maximum price, itinerary details and device-local favourites.
+Sign-in and booking are currently available through backend commands.
+The trip card uses an illustrative [Munnar landscape by ABHIRAM PH](https://unsplash.com/photos/Z_S1ZdDWxrc)
+until trip-specific photos are available.
+
+## Run the frontend locally
+
+Start Django on port 8000 using the Development instructions below.
+In a second PowerShell terminal from the repository root, use Node.js 24.
+
+```powershell
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+Visit http://127.0.0.1:5173/. The local Vite proxy forwards /api requests
+to Django. Keep private Firebase and database credentials in the backend only.
+Run `npm run build` to check types and bundle the frontend. With both servers
+running, Edge installed and at least one public trip, run `npm test` to exercise
+desktop and mobile trip discovery.
 
 ## MVP architecture
 

@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission
 
@@ -50,6 +51,12 @@ class OperatorTrips(viewsets.ModelViewSet):
         return super().partial_update(request, *args, **kwargs)
 
     def perform_update(self, serializer):
+        from bookings.services import confirmed_count
+
+        # partial_update already holds the trip lock, just like a reservation.
+        capacity = serializer.validated_data.get("capacity")
+        if capacity is not None and capacity < confirmed_count(serializer.instance):
+            raise ValidationError({"capacity": "Capacity cannot be below confirmed participants."})
         # Changed details need a fresh administrator review before publication.
         serializer.save(
             approval_status=Trip.Status.PENDING, reviewed_at=None,
@@ -61,6 +68,14 @@ class OperatorTrips(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
     def perform_destroy(self, instance):
+        from bookings.models import Booking
+
+        if instance.departure_at <= timezone.now():
+            raise ValidationError("A departed trip cannot be cancelled.")
         # Preserve the departure for booking history and hide it from active lists.
         instance.cancelled_at = timezone.now()
         instance.save(update_fields=["cancelled_at"])
+        # Cancel remaining reservations in the same transaction as the trip.
+        instance.bookings.filter(booking_status=Booking.Status.CONFIRMED).update(
+            booking_status=Booking.Status.CANCELLED, cancelled_at=instance.cancelled_at,
+        )

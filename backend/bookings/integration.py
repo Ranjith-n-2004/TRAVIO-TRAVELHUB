@@ -1,0 +1,104 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.models import User
+from operators.models import OperatorApplication
+from trips.models import Trip
+from .models import Booking
+
+
+class BookingFlowTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.traveller = User.objects.create(firebase_uid="buyer")
+        self.client.force_authenticate(self.traveller)
+        admin = User.objects.create(firebase_uid="admin", role="admin")
+        self.owner, self.other = [
+            User.objects.create(firebase_uid=uid, role="operator") for uid in ("one", "two")
+        ]
+        for user in (self.owner, self.other):
+            OperatorApplication.objects.create(
+                applicant=user, approval_status="approved", reviewed_by=admin, reviewed_at=timezone.now(),
+            )
+        self.trip = Trip.objects.create(
+            operator=self.owner, title="Coorg", approval_status="approved", capacity=3,
+            price_per_person="2499.50", departure_at=timezone.now() + timedelta(days=2),
+            return_at=timezone.now() + timedelta(days=4),
+        )
+        self.public = f"/api/trips/{self.trip.pk}/"
+        self.edit = f"/api/operators/trips/{self.trip.pk}/"
+
+    def reserve(self, count=2, **values):
+        return self.client.post("/api/bookings/", {
+            "trip_id": self.trip.pk, "participant_count": count, **values,
+        }, format="json")
+
+    def test_group_price_availability_and_sold_out(self):
+        result = self.reserve()
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.json()["total_price"], "4999.00")
+        self.assertEqual(result.json()["payment_status"], "pending")
+        self.assertEqual(self.client.get(self.public).json()["available_capacity"], 1)
+        self.assertEqual(self.reserve().status_code, 409)
+        self.assertEqual(self.reserve(1).status_code, 201)
+        self.assertEqual(self.client.get(self.public).json()["available_capacity"], 0)
+        self.assertEqual(self.reserve(1).status_code, 409)
+
+    def test_cancellation_is_repeatable(self):
+        pk = self.reserve().json()["id"]
+        for _ in range(2):
+            self.assertEqual(self.client.post(f"/api/bookings/{pk}/cancel/").status_code, 200)
+            self.assertEqual(self.client.get(self.public).json()["available_capacity"], 3)
+        self.assertEqual(self.reserve(3).status_code, 201)
+
+    def test_owner_scope_and_traveller_privacy(self):
+        pk = self.reserve().json()["id"]
+        self.client.force_authenticate(self.other)
+        for route in ("bookings", "operators/bookings"):
+            url = f"/api/{route}/"
+            self.assertEqual(self.client.get(url).json()["count"], 0)
+            self.assertEqual(self.client.post(f"{url}{pk}/cancel/").status_code, 404)
+        self.assertEqual(self.reserve(1).status_code, 201)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get("/api/operators/bookings/").json()["count"], 2)
+        self.assertEqual(self.client.post(f"/api/operators/bookings/{pk}/cancel/").status_code, 200)
+
+    def test_invalid_payload_and_authentication(self):
+        for count in (0, -1, 1.5):
+            self.assertEqual(self.reserve(count).status_code, 400)
+        for key in ("seat", "total_price", "traveller_id", "payment_status"):
+            self.assertEqual(self.reserve(**{key: 1}).status_code, 400)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.reserve().status_code, 401)
+        self.assertFalse(Booking.objects.exists())
+
+    def test_unavailable_departures(self):
+        for status in ("pending", "rejected"):
+            Trip.objects.update(approval_status=status)
+            self.assertEqual(self.reserve().status_code, 409)
+        Trip.objects.update(approval_status="approved", departure_at=timezone.now())
+        self.assertEqual(self.reserve().status_code, 409)
+
+    def test_edit_and_cancellation(self):
+        self.reserve()
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.patch(self.edit, {"capacity": 1}).status_code, 400)
+        self.assertEqual(self.client.patch(self.edit, {"price_per_person": "9.00"}).status_code, 200)
+        self.assertEqual(str(Booking.objects.get().total_price), "4999.00")
+        self.assertEqual(self.client.delete(self.edit).status_code, 204)
+        self.assertEqual(Booking.objects.get().booking_status, "cancelled")
+
+    def test_command(self):
+        identity = {"uid": "buyer", "email": "demo@example.com", "email_verified": True}
+        with patch("bookings.management.commands.booking.sign_in", return_value={"idToken": "test"}), \
+             patch("accounts.authentication.verify_firebase_token", return_value=identity), \
+             patch("builtins.input", return_value="y"):
+            call_command("booking", "reserve", str(self.trip.pk), "2")
+            call_command("booking", "history")
+            call_command("booking", "cancel", str(Booking.objects.get().pk))
+        self.assertEqual(Booking.objects.get().booking_status, "cancelled")

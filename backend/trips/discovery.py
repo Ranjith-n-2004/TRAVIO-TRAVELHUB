@@ -1,7 +1,7 @@
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Q
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.viewsets import ReadOnlyModelViewSet
@@ -30,7 +30,12 @@ class PublicTrips(ReadOnlyModelViewSet):
 
     def get_queryset(self):
         # The detail route uses the same visibility rules as search.
-        trips = eligible_trips().filter(approval_status=Trip.Status.APPROVED)
+        # Count confirmed participants for every result in one query.
+        trips = eligible_trips().filter(approval_status=Trip.Status.APPROVED).annotate(
+            available_capacity=F("capacity") - Sum(
+                "bookings__participant_count", filter=Q(bookings__booking_status="confirmed"), default=0,
+            ),
+        )
         if self.action != "list":
             return trips
 

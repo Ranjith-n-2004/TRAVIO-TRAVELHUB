@@ -45,7 +45,7 @@ See the [database design](docs/database.md) for model fields, roles and booking 
 
 ### Development and deployment plan
 
-Local development uses MySQL. Client sign-in, booking APIs and deployment
+Local development uses MySQL. Frontend sign-in and deployment
 are still pending.
 
 ### Register a traveller profile
@@ -188,6 +188,42 @@ and `max_price` (inclusive INR per person). For example,
 
 Run the isolated trip flow tests with
 `python backend/manage.py test trips.integration --settings=config.test_settings`.
+
+### Group reservations
+
+Use the Firebase Bearer token for each request. Both travellers and approved
+operators can make personal reservations. Prices are in INR. One POST creates
+one confirmed reservation with payment pending. Each new POST is a new booking.
+No online payment is collected.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/bookings/` | Reserve with `{"trip_id":1,"participant_count":2}` |
+| GET | `/api/bookings/` | Personal history |
+| GET | `/api/bookings/{id}/` | One personal booking |
+| POST | `/api/bookings/{id}/cancel/` | Cancel before departure |
+| GET | `/api/operators/bookings/` | Reservations on your trips |
+| GET | `/api/operators/bookings/{id}/` | One reservation on your trip |
+| POST | `/api/operators/bookings/{id}/cancel/` | Cancel a reservation on your trip |
+
+Lists return 20 bookings per page. Public trips show `available_capacity`.
+A sold-out trip shows zero places. Insufficient capacity returns HTTP 409.
+Cancellation releases places once. Cancelling a future trip also cancels its
+remaining reservations. No individual seats are stored or assigned.
+
+Local commands prompt for Firebase sign-in. Confirming a reservation or
+cancellation changes MySQL. Replace the example IDs with the actual IDs.
+
+```powershell
+# Reserve two places on trip 1
+python backend/manage.py booking reserve 1 2
+python backend/manage.py booking history
+python backend/manage.py booking operator
+# Cancel booking 1 using the booking ID, not the trip ID
+python backend/manage.py booking cancel 1
+```
+
+Run isolated tests with `python backend/manage.py test trips.integration bookings.integration --settings=config.test_settings`.
 
 ## Development
 

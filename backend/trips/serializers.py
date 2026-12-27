@@ -34,12 +34,14 @@ class TripSerializer(serializers.ModelSerializer):
 
 
 class PublicTripSerializer(serializers.ModelSerializer):
+    available_capacity = serializers.IntegerField(read_only=True)
+
     # Explicit fields keep private review notes out of both public endpoints.
     class Meta:
         model = Trip
         fields = (
             "id", "title", "destination", "category", "description", "itinerary",
-            "departure_at", "return_at", "price_per_person", "capacity",
+            "departure_at", "return_at", "price_per_person", "capacity", "available_capacity",
         )
         read_only_fields = fields
 

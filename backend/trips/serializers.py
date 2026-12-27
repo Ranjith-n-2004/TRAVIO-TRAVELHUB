@@ -4,24 +4,46 @@ from decimal import Decimal
 from django.utils import timezone
 from rest_framework import serializers
 
+from .covers import prepare_cover
 from .models import Trip
 
 
 class TripSerializer(serializers.ModelSerializer):
+    # Return just the photo version. The browser fetches it via the appropriate trip API.
+    cover = serializers.FileField(use_url=False, required=False, allow_null=True)
+
+    photos = serializers.ListField(child=serializers.FileField(), required=False,
+                                   max_length=5, write_only=True)
+    remove_photos = serializers.ListField(child=serializers.CharField(), required=False,
+                                          max_length=5, write_only=True)
+
+    def validate_cover(self, value):
+        return prepare_cover(value) if value else None
+
     class Meta:
         model = Trip
         fields = (
-            "id", "title", "destination", "category", "description", "itinerary",
+            "id", "cover", "title", "destination", "category", "description", "itinerary",
             "departure_at", "return_at", "price_per_person", "capacity",
-            "approval_status", "created_at", "rejection_reason",
+            "approval_status", "created_at", "rejection_reason", "gallery", "photos", "remove_photos",
         )
-        read_only_fields = ("id", "approval_status", "created_at", "rejection_reason")
+        read_only_fields = ("id", "approval_status", "created_at", "rejection_reason", "gallery")
 
     def validate(self, attrs):
         # A client cannot choose an operator or change a review decision.
         editable = set(self.fields) - set(self.Meta.read_only_fields)
         if set(self.initial_data) - editable or not attrs:
             raise serializers.ValidationError("Supply only editable trip details.")
+
+        existing = self.instance.gallery if self.instance else []
+        removed = attrs.get("remove_photos", [])
+        if len(set(removed)) != len(removed) or not set(removed).issubset(existing):
+            raise serializers.ValidationError("Gallery changed. Refresh the trip and try again.")
+        photos = attrs.get("photos", [])
+        if len(existing) - len(removed) + len(photos) > 5:
+            raise serializers.ValidationError("Choose up to five gallery photos plus the cover.")
+        if photos:
+            attrs["photos"] = [prepare_cover(photo) for photo in photos]
 
         # PATCH may change only one date. Compare it with the existing other date.
         start = attrs.get("departure_at", getattr(self.instance, "departure_at", None))
@@ -43,14 +65,15 @@ class OperatorListingSerializer(TripSerializer):
 
 
 class PublicTripSerializer(serializers.ModelSerializer):
+    cover = serializers.FileField(use_url=False, read_only=True)
     available_capacity = serializers.IntegerField(read_only=True)
 
     # Explicit fields keep private review notes out of both public endpoints.
     class Meta:
         model = Trip
         fields = (
-            "id", "title", "destination", "category", "description", "itinerary",
-            "departure_at", "return_at", "price_per_person", "capacity", "available_capacity",
+            "id", "cover", "title", "destination", "category", "description", "itinerary",
+            "departure_at", "return_at", "price_per_person", "capacity", "available_capacity", "gallery",
         )
         read_only_fields = fields
 

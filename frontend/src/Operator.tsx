@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { BriefcaseBusiness, Plus, RefreshCw } from 'lucide-react'
 import { accountRequest, type Profile } from './firebase'
+import { CoverField, PhotoPreview, GalleryField } from './TripCover'
 import { MyBookings, money } from './Bookings'
 import './operator.css'
 
@@ -17,6 +18,8 @@ type Application = Review & {
 }
 type Status = { application: Application | null; role: Profile['role'] }
 type Listing = Review & {
+  gallery?: string[]
+  cover?: string | null
   title: string
   destination: string
   category: string
@@ -260,6 +263,7 @@ function Trips({
   const { data, error, reload } = useOperatorData<Listings>(
     path + '?page=' + page,
   )
+  const [files, setFiles] = useState<File[]>([])
   const [editor, edit] = useState<Listing | 'new' | null>(null)
   const [confirm, ask] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -267,15 +271,37 @@ function Trips({
   const trip = editor === 'new' ? null : editor
   function open(value: typeof editor) {
     edit(value)
+    setFiles([])
     ask(null)
     say('')
     window.scrollTo(0, 0)
   }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fields = Object.fromEntries(new FormData(e.currentTarget))
-    for (const key of ['departure_at', 'return_at']) fields[key] += '+05:30'
-    await write(trip ? 'PATCH' : 'POST', trip?.id, fields)
+    const form = new FormData(e.currentTarget)
+    for (const key of ['departure_at', 'return_at'])
+      form.set(key, String(form.get(key)) + '+05:30')
+    const photo = form.get('cover')
+    const remove = form.has('remove_cover')
+    form.delete('remove_cover')
+    // Omit an empty input on edits so the original cover stays intact.
+    const removed = form.getAll('remove_photos')
+    if (!(photo instanceof File && photo.size)) {
+      form.delete('cover')
+      if (remove) form.set('cover', '')
+    }
+    for (const file of files) form.append('photos', file)
+    if (files.length || (photo instanceof File && photo.size)) {
+      await write(trip ? 'PATCH' : 'POST', trip?.id, form)
+    } else {
+      form.delete('cover')
+      form.delete('remove_photos')
+      await write(trip ? 'PATCH' : 'POST', trip?.id, {
+        ...Object.fromEntries(form),
+        ...(remove ? { cover: null } : {}),
+        ...(removed.length ? { remove_photos: removed } : {}),
+      })
+    }
   }
   async function write(method: string, id?: number, fields?: object) {
     if (busy) return
@@ -307,6 +333,8 @@ function Trips({
             : 'Your trip appears in Explore after approval.'}
         </p>
         <form onSubmit={save}>
+          <CoverField trip={trip} />
+          <GalleryField trip={trip} files={files} change={setFiles} />
           <label className="wide">
             Trip title
             <input
@@ -429,6 +457,7 @@ function Trips({
           <div className="opPanel" key={t.id}>
             <span className="opStatus">{t.approval_status}</span>{' '}
             {t.destination} &middot; {t.category}
+            <PhotoPreview trip={{ ...t, cover: t.cover || t.gallery?.[0] }} />
             <h3>{t.title}</h3>
             <p>
               {new Date(t.departure_at).toLocaleString('en-IN', {

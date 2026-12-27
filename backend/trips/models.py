@@ -14,6 +14,9 @@ class Trip(models.Model):
     operator = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="operated_trips",
     )
+    # Ordered storage keys for up to five additional photos. Only Django sets these.
+    gallery = models.JSONField(default=list, blank=True, editable=False)
+    cover = models.FileField(upload_to="trip-covers/", blank=True)
     title = models.CharField(max_length=180)
     destination = models.CharField(max_length=150)
     category = models.CharField(max_length=80)

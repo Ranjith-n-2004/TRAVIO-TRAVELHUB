@@ -1,3 +1,4 @@
+import { PublicCover, TripGallery } from './TripCover'
 import { Admin } from './Admin'
 import { Operator } from './Operator'
 import { useEffect, useRef, useState } from 'react'
@@ -36,6 +37,8 @@ import { Landscape } from './Landscape'
 import './style.css'
 
 type Trip = {
+  gallery?: string[]
+  cover?: string | null
   id: number
   title: string
   destination: string
@@ -372,7 +375,7 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null)
   const ids = onlySaved ? saved : null
   useEffect(() => {
-    if (operatorMode) return
+    if (operatorMode || adminMode) return
     // Cancel the previous request so a slow response cannot replace a newer search.
     const controller = new AbortController()
     setError(false)
@@ -392,7 +395,7 @@ function App() {
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [query, ids, page, reload, operatorMode])
+  }, [query, ids, page, reload, operatorMode, adminMode])
 
   function toggle(id: number) {
     const next = saved.includes(id)
@@ -639,6 +642,7 @@ function App() {
                   data.results.map((t) => (
                     <article key={t.id}>
                       <div className="photo">
+                        <PublicCover trip={t} />
                         <span className="duration">
                           <Clock3 size={14} />
                           {duration(t)}
@@ -718,7 +722,7 @@ function App() {
           >
             {selected && (
               <div className="detailBody">
-                <div className="panorama">
+                <TripGallery key={selected.id} trip={selected}>
                   <span className="duration">
                     <Clock3 size={14} />
                     {duration(selected)}
@@ -731,7 +735,7 @@ function App() {
                   >
                     <X />
                   </button>
-                </div>
+                </TripGallery>
                 <div className="details">
                   <TripInfo trip={selected} />
                   <p>{selected.description}</p>

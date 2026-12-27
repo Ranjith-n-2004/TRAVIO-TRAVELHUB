@@ -327,6 +327,21 @@ try {
     await click('Refresh status')
     await checkOperatorOnly()
     await click('Post trip')
+    const picker = page.locator('input[name=cover]')
+    await picker.setInputFiles('public/hills.jpg')
+    await page.locator('.coverField img').evaluate((img) => img.decode())
+    await picker.setInputFiles([])
+    await page
+      .locator('.galleryEditor')
+      .locator('..')
+      .locator('input[type=file]')
+      .setInputFiles(['public/hills.jpg', 'public/hills.jpg'])
+    await page
+      .locator('.galleryEditor img')
+      .nth(1)
+      .evaluate((img) => img.decode())
+    await click('Remove new photo 2')
+    await click('Remove new photo 1')
     const fields = {
       ...trip,
       capacity: 12,

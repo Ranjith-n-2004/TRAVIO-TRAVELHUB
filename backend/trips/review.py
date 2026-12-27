@@ -11,13 +11,14 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 from accounts.authentication import FirebaseAuthentication
 from operators.permissions import IsTravioAdmin
 from .discovery import eligible_trips
+from .covers import CoverMixin
 from .models import Trip
 from .serializers import ReviewTripSerializer
 from .views import TripPages
 
 
 @method_decorator(never_cache, name="dispatch")
-class AdminTrips(ReadOnlyModelViewSet):
+class AdminTrips(CoverMixin, ReadOnlyModelViewSet):
     authentication_classes = [FirebaseAuthentication]
     permission_classes = [IsTravioAdmin]
     serializer_class = ReviewTripSerializer

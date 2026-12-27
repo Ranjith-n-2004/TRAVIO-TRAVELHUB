@@ -1,0 +1,142 @@
+.photo,
+.panorama {
+  isolation: isolate;
+  overflow: hidden;
+}
+.tripCover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.photo::before,
+.panorama::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(165deg, transparent 45%, #07281f52);
+  z-index: -1;
+}
+.photoPreview {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 23vw, 285px);
+  border-radius: 15px;
+  object-fit: cover;
+  margin: 14px 0;
+}
+.adminReview .photoPreview,
+.coverField .photoPreview {
+  object-fit: contain;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.opPanel .coverField input[type='checkbox'] {
+  display: inline;
+  width: auto;
+  margin-right: 8px;
+  accent-color: var(--accent);
+}
+.coverField small {
+  display: block;
+  margin: 8px 0 14px;
+}
+.coverField input::file-selector-button {
+  background: #086653;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  margin-right: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo .tripCover {
+    transition: transform 0.4s ease;
+  }
+  article:hover .tripCover {
+    transform: scale(1.045);
+  }
+}
+
+.photoTotal,
+.galleryCount,
+.galleryPrev,
+.galleryNext {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #102f32da;
+  color: #fff;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 11px;
+}
+.photoTotal {
+  left: 12px;
+  top: 12px;
+}
+.galleryCount {
+  right: 12px;
+  bottom: 12px;
+}
+.panorama.gallery {
+  height: clamp(205px, 35dvh, 320px);
+  touch-action: pan-y pinch-zoom;
+}
+.gallery:focus-visible {
+  outline: 3px solid #e5a142;
+  outline-offset: -3px;
+}
+.galleryPrev,
+.galleryNext {
+  width: 42px;
+  height: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0;
+}
+.galleryPrev:hover,
+.galleryNext:hover {
+  background: #075c4e;
+  color: white;
+}
+.galleryPrev {
+  left: 10px;
+}
+.galleryNext {
+  right: 10px;
+}
+.galleryEditor,
+.reviewPhotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 16px;
+}
+.galleryEditor .photoPreview {
+  height: 150px;
+  margin: 6px 0;
+}
+.adminReview figure {
+  margin: 0;
+}
+.reviewPhotos figure {
+  min-width: 0;
+}
+.reviewPhotos .photoPreview {
+  height: 180px;
+  margin: 10px 0 4px;
+}
+.adminReview figcaption {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.coverField input[type='file'] {
+  overflow: hidden;
+}

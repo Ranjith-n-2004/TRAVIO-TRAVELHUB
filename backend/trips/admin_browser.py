@@ -2,6 +2,10 @@
 import subprocess
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from django.core.files import File
+from rest_framework.test import APIClient
 from unittest.mock import patch
 
 from django.test import LiveServerTestCase
@@ -18,6 +22,8 @@ class AdminBrowserTests(LiveServerTestCase):
     @patch("accounts.authentication.verify_firebase_token")
     def test_review_and_publish(self, verify):
         # Only the Firebase identity is simulated. Django handles every review.
+        folder = self.enterContext(TemporaryDirectory())
+        self.enterContext(self.settings(MEDIA_ROOT=folder))
         admin = User.objects.create(firebase_uid="reviewer", role="admin", email="admin@example.com")
         verify.return_value = {"uid": admin.firebase_uid, "email": admin.email, "email_verified": True}
         for width in (1360, 320):
@@ -33,12 +39,21 @@ class AdminBrowserTests(LiveServerTestCase):
             )
             start = timezone.now() + timedelta(days=10)
             for title in ("Forest walk", "City walk"):
-                Trip.objects.create(
+                trip = Trip.objects.create(
                     operator=owner, title=f"{title} {width}", destination="Coorg", category="Nature",
                     description="Coffee estates", itinerary="Breakfast and guided walk",
                     departure_at=start, return_at=start + timedelta(hours=8),
                     capacity=20, price_per_person="900.00",
                 )
+                if title == "Forest walk":
+                    client = APIClient()
+                    client.force_authenticate(owner)
+                    photo = Path(__file__).resolve().parents[2] / "frontend/public/hills.jpg"
+                    with photo.open("rb") as stream, photo.open("rb") as second:
+                        result = client.patch(f"/api/operators/trips/{trip.pk}/",
+                                              {"cover": File(stream), "photos": [File(second)]},
+                                              format="multipart")
+                    self.assertEqual(result.status_code, 200)
             subprocess.run(
                 ["node", "admin-smoke.mjs", self.live_server_url, str(width)],
                 cwd=Path(__file__).resolve().parents[2] / "frontend", check=True, timeout=65,

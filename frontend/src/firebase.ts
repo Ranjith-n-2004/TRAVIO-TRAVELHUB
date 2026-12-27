@@ -92,11 +92,20 @@ export async function accountRequest<T>(
     cache: 'no-store',
     headers: {
       Authorization: 'Bearer ' + token,
-      'Content-Type': 'application/json',
+      // The browser adds the multipart boundary when a trip has a cover file.
+      ...(body instanceof FormData
+        ? {}
+        : { 'Content-Type': 'application/json' }),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body:
+      body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   })
-  const result = response.status === 204 ? null : await response.json()
+  const result =
+    response.status === 204
+      ? null
+      : response.ok && response.headers.get('Content-Type') === 'image/jpeg'
+        ? await response.blob()
+        : await response.json()
   if (current !== auth?.currentUser)
     throw new ApiError('Your session changed. Please refresh.', 401)
   if (!response.ok) {

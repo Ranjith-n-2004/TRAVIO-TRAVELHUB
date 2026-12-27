@@ -156,6 +156,9 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Trip covers are served through permission-checked API routes.
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -316,3 +316,11 @@ Sign in with a TRAVIO admin account to open the review centre. Choose **Trips** 
 Use **Approved** and **Rejected** to check previous decisions. **View trips** opens the public catalogue. If a trip changes during review, refresh the list and check its new details.
 
 With Vite running locally on port 5173, run `python backend/manage.py test trips.admin_browser --settings=config.test_settings` to test approval in Edge on desktop and mobile widths. The test uses a temporary Django database and a simulated Firebase identity.
+
+### Trip cover photos
+
+Use **Post trip** or **Edit trip** to choose an optional cover and up to five additional photos in display order. Each photo must be a JPEG, PNG or WebP (5 MB and 24 megapixels maximum). Submit changes for admin review. Editing without selecting a file preserves the current cover. Select **Remove current cover** to use the first gallery photo as the cover. Trips without photos use the default landscape.
+
+Operators can add or remove individual gallery photos. Changes require a fresh review. Admins can see the full gallery before approval. Travellers can open **View trip** and swipe horizontally, tap the arrows or focus the gallery and use the left and right arrow keys.
+
+Django saves an optimized JPEG under `backend/media/trip-covers/` on the local machine. Keep this directory with your database backups. Git ignores uploaded files. Operators and admins preview photos through authenticated routes. Public cards and trip details show only approved, eligible covers.

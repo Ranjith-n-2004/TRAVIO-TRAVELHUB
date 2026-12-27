@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, RefreshCw, Check, X } from 'lucide-react'
 import { accountRequest } from './firebase'
+import { ReviewPhotos } from './TripCover'
 import { money } from './Bookings'
 import './operator.css'
 import './admin.css'
@@ -21,6 +22,8 @@ type Review = {
   rejection_reason: string
 }
 type Trip = Review & {
+  gallery?: string[]
+  cover?: string | null
   title: string
   operator_id: number
   destination: string
@@ -189,6 +192,7 @@ export function Admin({ changed }: { changed: () => void }) {
                   {item.destination} &middot; {item.category} &middot; Operator
                   #{item.operator_id}
                 </p>
+                <ReviewPhotos trip={item} />
                 <dl>
                   <div>
                     <dt>Departure</dt>

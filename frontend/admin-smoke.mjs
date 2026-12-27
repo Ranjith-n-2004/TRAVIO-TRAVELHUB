@@ -7,8 +7,8 @@ assert.equal(server.hostname, '127.0.0.1')
 assert(server.port && !['5173', '8000'].includes(server.port))
 const width = Number(process.argv[3])
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const page = await browser.newPage({ viewport: { width, height: 850 } })
 try {
-  const page = await browser.newPage({ viewport: { width, height: 850 } })
   page.setDefaultTimeout(8000)
   const user = {
     localId: 'reviewer',
@@ -28,15 +28,21 @@ try {
           },
     }),
   )
-  await page.route('**/api/**', async (route) => {
-    const req = route.request()
-    const url = new URL(req.url())
-    const response = await route.fetch({
-      url: server.origin + url.pathname + url.search,
-      maxRedirects: 0,
+  // LiveServerTestCase shares one in-memory SQLite connection between requests.
+  // Queue test API calls here so concurrent image loads cannot lock that connection.
+  let pending = Promise.resolve()
+  await page.route('**/api/**', (route) => {
+    pending = pending.then(async () => {
+      const req = route.request()
+      const url = new URL(req.url())
+      const response = await route.fetch({
+        url: server.origin + url.pathname + url.search,
+        maxRedirects: 0,
+      })
+      if (!response.ok()) console.error(url.pathname, response.status())
+      await route.fulfill({ response })
     })
-    if (!response.ok()) console.error(url.pathname, response.status())
-    await route.fulfill({ response })
+    return pending
   })
   await page.goto('http://127.0.0.1:5173/')
   const click = (name, root = page) =>
@@ -51,11 +57,19 @@ try {
   const panel = (name) =>
     page.locator('.adminReview .opPanel').filter({ hasText: name })
   await panel(forest).waitFor()
+  await panel(forest)
+    .locator('img.photoPreview')
+    .first()
+    .evaluate((img) => img.decode())
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   )
+  await panel(forest)
+    .locator('img.photoPreview')
+    .nth(1)
+    .evaluate((img) => img.decode())
   await click('Approve', panel(forest))
   await click('Cancel', panel(forest))
   await click('Approve', panel(forest))
@@ -72,6 +86,10 @@ try {
   await panel(city).getByText('Please add the meeting point.').waitFor()
   await click('Approved')
   await panel(forest).waitFor()
+  await panel(forest)
+    .locator('img.photoPreview')
+    .first()
+    .evaluate((img) => img.decode())
   await click('Operators')
   const agency = 'New Tours ' + width
   await click('Approve', panel(agency))
@@ -81,9 +99,40 @@ try {
   await click('View trips')
   await page.locator('article').getByText(forest).waitFor()
   assert.equal(await page.locator('article').getByText(city).count(), 0)
+  const card = page.locator('article').filter({ hasText: forest })
+  await card.locator('img.tripCover').evaluate((img) => img.decode())
+  await click('View trip', card)
+  await page.locator('.panorama img').evaluate((img) => img.decode())
+  const gallery = page.locator('.panorama')
+  const original = await gallery.locator('img').getAttribute('src')
+  await click('Next photo', gallery)
+  await gallery.getByText('2 / 2').waitFor()
+  await gallery.locator('img').evaluate((img) => img.decode())
+  assert.notEqual(await gallery.locator('img').getAttribute('src'), original)
+  await page.keyboard.press('ArrowLeft')
+  await gallery.getByText('1 / 2').waitFor()
+  await gallery.evaluate((element) => {
+    const touch = (x) =>
+      new Touch({ identifier: 1, target: element, clientX: x, clientY: 100 })
+    element.dispatchEvent(
+      new TouchEvent('touchstart', { touches: [touch(210)], bubbles: true }),
+    )
+    element.dispatchEvent(
+      new TouchEvent('touchend', {
+        changedTouches: [touch(50)],
+        bubbles: true,
+      }),
+    )
+  })
+  await gallery.getByText('2 / 2').waitFor()
+  await click('Previous photo', gallery)
+  await gallery.getByText('1 / 2').waitFor()
+  await page.keyboard.press('Escape')
   await click('Admin dashboard')
   await page.getByText('No pending trips.').waitFor()
   console.log('Admin review passed', width)
 } finally {
+  // Let outstanding test requests finish before disposing the browser.
+  await page.unrouteAll({ behavior: 'wait' })
   await browser.close()
 }

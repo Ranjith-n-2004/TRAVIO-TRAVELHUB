@@ -8,6 +8,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from accounts.models import User
 from operators.models import OperatorApplication
+from .covers import CoverMixin
 from .models import Trip
 from .serializers import PublicTripSerializer, TripFilters
 from .views import TripPages
@@ -22,7 +23,7 @@ def eligible_trips():
     )
 
 
-class PublicTrips(ReadOnlyModelViewSet):
+class PublicTrips(CoverMixin, ReadOnlyModelViewSet):
     authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = PublicTripSerializer

@@ -9,6 +9,7 @@ from rest_framework.permissions import BasePermission
 from accounts.authentication import FirebaseAuthentication
 from accounts.models import User
 from operators.models import OperatorApplication
+from .covers import CoverMixin, save_gallery
 from .models import Trip
 from .serializers import OperatorListingSerializer, TripSerializer
 
@@ -29,7 +30,7 @@ class TripPages(PageNumberPagination):
     page_size = 20
 
 
-class OperatorTrips(viewsets.ModelViewSet):
+class OperatorTrips(CoverMixin, viewsets.ModelViewSet):
     authentication_classes = [FirebaseAuthentication]
     permission_classes = [IsApprovedOperator]
     serializer_class = TripSerializer
@@ -55,8 +56,9 @@ class OperatorTrips(viewsets.ModelViewSet):
             trips = trips.select_for_update()
         return trips.order_by("departure_at", "id")
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(operator=self.request.user)
+        save_gallery(serializer, operator=self.request.user)
 
     @transaction.atomic
     def partial_update(self, request, *args, **kwargs):
@@ -71,10 +73,15 @@ class OperatorTrips(viewsets.ModelViewSet):
         if capacity is not None and capacity < confirmed_count(serializer.instance):
             raise ValidationError({"capacity": "Capacity cannot be below confirmed participants."})
         # Changed details need a fresh administrator review before publication.
-        serializer.save(
-            approval_status=Trip.Status.PENDING, reviewed_at=None,
+        previous = serializer.instance.cover
+        save_gallery(
+            serializer, approval_status=Trip.Status.PENDING, reviewed_at=None,
             reviewed_by=None, rejection_reason="",
         )
+
+        # Wait for the database commit before removing a replaced file.
+        if previous and previous.name != serializer.instance.cover.name:
+            transaction.on_commit(lambda: previous.storage.delete(previous.name), robust=True)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):

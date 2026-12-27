@@ -1,5 +1,11 @@
 """Run with --settings=config.test_settings to keep local profiles untouched."""
+from contextlib import closing
 from datetime import timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -43,6 +49,80 @@ class TripFlowTests(TestCase):
     def hidden(self):
         self.assertEqual(self.client.get(self.public).json()["count"], 0)
         self.assertEqual(self.client.get(self.detail).status_code, 404)
+
+    def test_photo_is_private_until_approved(self):
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            self.client.force_authenticate(self.owner)
+            edit = f"/api/operators/trips/{self.trip.pk}/"
+            invalid = SimpleUploadedFile("fake.jpg", b"invalid", content_type="image/jpeg")
+            self.assertEqual(self.client.patch(edit, {"cover": invalid}, format="multipart").status_code, 400)
+            photo = BytesIO()
+            Image.new("RGB", (1800, 900), "green").save(photo, "PNG")
+            upload = SimpleUploadedFile("forest.png", photo.getvalue(), content_type="image/png")
+            saved = self.client.patch(edit, {"cover": upload}, format="multipart")
+            self.assertEqual(saved.status_code, 200)
+            version = saved.json()["cover"]
+            photo_url = "cover/?v=" + version
+            self.assertTrue(version.endswith(".jpg"))
+            with closing(self.client.get(edit + photo_url)) as response:
+                self.assertEqual(response.status_code, 200)
+                with Image.open(BytesIO(b"".join(response.streaming_content))) as result:
+                    self.assertEqual(result.size, (1600, 800))
+                    self.assertEqual(result.format, "JPEG")
+            self.client.force_authenticate(None)
+            self.assertEqual(self.client.get(self.detail + photo_url).status_code, 404)
+            self.client.force_authenticate(self.admin)
+            with closing(self.client.get(self.review + photo_url)) as response:
+                self.assertEqual(response.status_code, 200)
+            self.assertEqual(self.approve().status_code, 200)
+            self.assertEqual(self.client.get(self.detail).json()["cover"], version)
+            with closing(self.client.get(self.detail + photo_url)) as response:
+                self.assertEqual(response.status_code, 200)
+            self.client.force_authenticate(self.owner)
+            with self.captureOnCommitCallbacks(execute=True):
+                removed = self.client.patch(edit, {"cover": None}, format="json")
+            self.assertEqual(removed.json()["approval_status"], "pending")
+            self.assertIsNone(removed.json()["cover"])
+            self.assertEqual(self.client.get(edit + photo_url).status_code, 404)
+
+    def test_gallery_order_limits_and_review(self):
+        def upload(colour):
+            photo = BytesIO()
+            Image.new("RGB", (40, 30), colour).save(photo, "PNG")
+            return SimpleUploadedFile("photo.png", photo.getvalue(), content_type="image/png")
+
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            self.client.force_authenticate(self.owner)
+            edit = f"/api/operators/trips/{self.trip.pk}/"
+            response = self.client.patch(edit, {
+                "cover": upload("green"), "photos": [upload("red"), upload("blue")],
+            }, format="multipart")
+            self.assertEqual(response.status_code, 200)
+            first, second = response.json()["gallery"]
+            self.assertNotEqual(first, second)
+            url = "cover/?v=" + first
+            self.assertEqual(self.client.get(self.detail + url).status_code, 404)
+            self.assertEqual(self.client.patch(edit, {"gallery": ["forged"]}, format="json").status_code, 400)
+            self.assertEqual(self.client.patch(edit, {"remove_photos": ["other.jpg"]},
+                                               format="json").status_code, 400)
+            too_many = [upload("red") for _ in range(4)]
+            self.assertEqual(self.client.patch(edit, {"photos": too_many}, format="multipart").status_code, 400)
+            self.assertEqual(self.approve().status_code, 200)
+            with closing(self.client.get(self.detail + url)) as image:
+                self.assertEqual(image.status_code, 200)
+            self.client.force_authenticate(self.owner)
+            with self.captureOnCommitCallbacks(execute=True):
+                edited = self.client.patch(edit, {
+                    "cover": "", "remove_photos": [first], "photos": [upload("yellow")],
+                }, format="multipart")
+            self.assertEqual(edited.status_code, 200)
+            self.assertIsNone(edited.json()["cover"])
+            self.assertEqual(edited.json()["approval_status"], "pending")
+            self.assertEqual(edited.json()["gallery"][0], second)
+            self.assertEqual(len(edited.json()["gallery"]), 2)
+            self.assertFalse(self.trip.cover.storage.exists(first))
+            self.assertEqual(self.client.get(edit + url).status_code, 404)
+            self.assertEqual(self.client.get(self.detail + "cover/?v=" + second).status_code, 404)
 
     def test_changed_trip_requires_another_review(self):
         self.client.force_authenticate(self.admin)

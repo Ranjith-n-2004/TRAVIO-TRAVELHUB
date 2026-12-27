@@ -179,7 +179,7 @@ function Apply({
           {new Date(agency.created_at).toLocaleDateString('en-IN')}
           <p>
             {agency.rejection_reason ||
-              'Your application is under review. You can continue booking trips as a traveller.'}
+              'Your application is under review. Refresh the status here to check for approval.'}
           </p>
         </>
       )}

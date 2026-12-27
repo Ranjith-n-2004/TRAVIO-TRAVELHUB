@@ -302,6 +302,22 @@ try {
     verified = true
     await box.getByText('I verified my email').click()
     await box.getByText('Continue to agency details').click()
+    async function checkOperatorOnly() {
+      for (const name of [
+        'Traveller view',
+        'Explore',
+        'Saved',
+        'My bookings',
+      ]) {
+        assert.equal(
+          await page.getByRole('button', { name, exact: true }).count(),
+          0,
+        )
+      }
+      assert.equal(await page.locator('.hero').count(), 0)
+    }
+    await page.getByLabel('Agency name').waitFor()
+    await checkOperatorOnly()
     await page.getByLabel('Agency name').fill('Forest Tours')
     await page.getByLabel('Business details').fill('Walking tours')
     await click('Submit application')
@@ -309,6 +325,7 @@ try {
     assert.equal(await page.getByText('Post trip').count(), 0)
     agency.approval_status = 'approved'
     await click('Refresh status')
+    await checkOperatorOnly()
     await click('Post trip')
     const fields = {
       ...trip,
@@ -352,6 +369,7 @@ try {
     await box.locator('[name=password]').fill('test-only')
     await box.locator('form .primary').click()
     await page.getByRole('button', { name: 'Post trip' }).waitFor()
+    await checkOperatorOnly()
     assert(!(await box.isVisible()))
     assert(
       await page.evaluate(

@@ -140,7 +140,7 @@ A successful request returns HTTP 201 with the application ID and a
 A second active application returns 409. A rejected applicant can reapply.
 
 To try this locally, run `python backend/manage.py apply_operator` and sign in
-with a registered traveller account. Enter the agency details and confirm with
+with a registered operator applicant account. Enter the agency details and confirm with
 `y` to save a real application. The command reads back the application status
 and traveller role from the configured database.
 
@@ -173,7 +173,7 @@ Choose one command and confirm with `y` to save the decision.
 
 - `python backend/manage.py review_application 1 approve` grants the operator role.
 - `python backend/manage.py review_application 1 reject` requires a reason.
-  The traveller keeps their account and can submit a new application.
+  The applicant keeps their business account and can submit a new application.
 
 The commands call `POST /api/admin/operators/applications/{id}/approve/` or
 `POST /api/admin/operators/applications/{id}/reject/` with a Firebase Bearer
@@ -224,8 +224,7 @@ Run the isolated trip flow tests with
 
 ### Group reservations
 
-Use the Firebase Bearer token for each request. Both travellers and approved
-operators can make personal reservations. Prices are in INR. One POST creates
+Use the Firebase Bearer token for each request. Only traveller accounts can make personal reservations. Operators use separate accounts to book personal trips. Prices are in INR. One POST creates
 one confirmed reservation with payment pending. Each new POST is a new booking.
 No online payment is collected.
 
@@ -304,7 +303,7 @@ The template enables debug mode for local development only.
 
 ## Operator dashboard
 
-Choose **Traveller** or **Operator** when creating an account. Traveller signups can browse and book trips. Operator signups verify their email, continue to agency details and apply for review. Open **Profile > Operator application** to check progress or correct a rejected application. The API defaults to traveller when `signup_type` is omitted. Registration retries preserve the original choice. Rejection leaves the traveller account active.
+Choose **Traveller** or **Operator** when creating an account. Traveller signups can browse and book trips. Operator signups verify their email, continue to agency details and apply for review. Applicants sign in directly to the application screen to check progress or correct a rejected application. The API defaults to traveller when `signup_type` is omitted. Registration retries preserve the original choice. Operator accounts cannot switch into traveller mode, including during review or after rejection.
 
 Approved operators land on **My trips**. Choose **Post trip** to submit a departure in India time. **Refresh** updates confirmed groups, booked travellers and remaining capacity. **View bookings** shows the lead customer for each group on that departure, including cancellation history. Individual group members are not recorded. Saving a trip sends it for review. Capacity counts travellers without assigning seats. **Customer bookings** manages reservations on your trips. Cancelling a booking affects one group. Cancelling a trip cancels all its confirmed groups.
 

@@ -15,11 +15,12 @@ from .services import cancel_booking, reserve
 
 
 class CanBook(BasePermission):
+    message = "Sign in with a separate traveller account for personal bookings."
+
     def has_permission(self, request, view):
-        # Operators keep their personal traveller capabilities.
-        return request.user.is_authenticated and request.user.role in (
-            User.Role.TRAVELLER, User.Role.OPERATOR,
-        )
+        # Applicants have no operator privileges yet, but chose a business account.
+        user = request.user
+        return user.is_authenticated and user.role == User.Role.TRAVELLER and not user.operator_signup
 
 
 class BookingPages(PageNumberPagination):

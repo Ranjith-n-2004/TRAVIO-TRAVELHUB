@@ -105,17 +105,11 @@ function message(error: unknown) {
 }
 
 type AccountProps = {
-  openOperator: () => void
   profile: Profile | null
   setProfile: (profile: Profile | null) => void
   dialog: RefObject<HTMLDialogElement | null>
 }
-export function Account({
-  profile,
-  setProfile,
-  dialog,
-  openOperator,
-}: AccountProps) {
+export function Account({ profile, setProfile, dialog }: AccountProps) {
   const auth = firebaseAuth
   const [editing, setEditing] = useState(false)
   const [stage, setStage] = useState<Stage>('login')
@@ -409,7 +403,11 @@ export function Account({
                 <h3>{profile.name || 'TRAVIO member'}</h3>
                 <p>{profile.email}</p>
                 <div className="tags">
-                  <b>{profile.role}</b>
+                  <b>
+                    {profile.role === 'traveller' && profile.operator_signup
+                      ? 'Operator applicant'
+                      : profile.role}
+                  </b>
                   <span>{profile.account_status}</span>
                 </div>
                 {editing ? (
@@ -476,21 +474,6 @@ export function Account({
                   </form>
                 ) : (
                   <>
-                    {(profile.role === 'operator' ||
-                      (profile.role === 'traveller' &&
-                        profile.operator_signup)) && (
-                      <button
-                        className="switch"
-                        onClick={() => {
-                          dialog.current?.close()
-                          openOperator()
-                        }}
-                      >
-                        {profile.role === 'operator'
-                          ? 'Operator dashboard'
-                          : 'Operator application'}
-                      </button>
-                    )}
                     {profile.phone && <p>{profile.phone}</p>}
                     <button
                       className="primary"
@@ -505,7 +488,7 @@ export function Account({
                       className="switch"
                       onClick={() => dialog.current?.close()}
                     >
-                      {profile.role !== 'traveller'
+                      {profile.role !== 'traveller' || profile.operator_signup
                         ? 'Close profile'
                         : 'Continue exploring'}
                     </button>

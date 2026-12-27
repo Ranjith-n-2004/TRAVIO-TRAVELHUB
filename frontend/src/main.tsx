@@ -23,7 +23,12 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/dm-sans'
-import { type Profile, accountRequest, ApiError } from './firebase'
+import {
+  isOperatorAccount,
+  type Profile,
+  accountRequest,
+  ApiError,
+} from './firebase'
 import { MyBookings, type Booking, money } from './Bookings'
 import { Ticket, CircleCheck } from 'lucide-react'
 import { Account } from './Account'
@@ -259,7 +264,7 @@ function GroupEstimate({
         <button className="primary" onClick={signIn}>
           Sign in to book
         </button>
-      ) : profile.role === 'admin' ? (
+      ) : profile.role !== 'traveller' || profile.operator_signup ? (
         <small>Use a traveller account to book.</small>
       ) : phase === 'uncertain' ? (
         <button className="primary" onClick={history}>
@@ -333,7 +338,6 @@ function GroupEstimate({
 }
 
 function App() {
-  const [operatorMode, setOperatorMode] = useState(false)
   const [night, setNight] = useState(() => {
     try {
       return localStorage.getItem('travio.theme') === 'night'
@@ -350,6 +354,7 @@ function App() {
     }
   }, [night])
   const [profile, setProfile] = useState<Profile | null>(null)
+  const operatorMode = isOperatorAccount(profile)
   const [preview, setPreview] = useState(false)
   const adminMode = profile?.role === 'admin' && !preview
   const account = useRef<HTMLDialogElement>(null)
@@ -367,6 +372,7 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null)
   const ids = onlySaved ? saved : null
   useEffect(() => {
+    if (operatorMode) return
     // Cancel the previous request so a slow response cannot replace a newer search.
     const controller = new AbortController()
     setError(false)
@@ -386,7 +392,7 @@ function App() {
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [query, ids, page, reload])
+  }, [query, ids, page, reload, operatorMode])
 
   function toggle(id: number) {
     const next = saved.includes(id)
@@ -401,7 +407,7 @@ function App() {
   }
   function reset() {
     showBookings(false)
-    setOperatorMode(false)
+
     form.current?.reset()
     setQuery('')
     setPage(1)
@@ -431,9 +437,7 @@ function App() {
               {adminMode ? 'View trips' : 'Admin dashboard'}
             </button>
           ) : operatorMode ? (
-            <button className="travellerSwitch" onClick={reset}>
-              Traveller view
-            </button>
+            <span className="city">Operator account</span>
           ) : (
             <>
               <button
@@ -448,7 +452,6 @@ function App() {
                 className={onlySaved ? 'active' : ''}
                 onClick={() => {
                   showBookings(false)
-                  setOperatorMode(false)
                   setOnlySaved(true)
                   setPage(1)
                 }}
@@ -463,7 +466,6 @@ function App() {
                   onClick={() => {
                     setOnlySaved(false)
                     showBookings(true)
-                    setOperatorMode(false)
                   }}
                 >
                   <Ticket size={19} />
@@ -484,12 +486,6 @@ function App() {
             {night ? <Sun size={20} /> : <Moon size={19} />}
           </button>
           <Account
-            openOperator={() => {
-              showBookings(false)
-              setOnlySaved(false)
-              setOperatorMode(true)
-              window.scrollTo(0, 0)
-            }}
             profile={profile}
             dialog={account}
             setProfile={(value) => {
@@ -502,20 +498,15 @@ function App() {
                 setOnlySaved(false)
                 select(null)
                 modal.current?.close()
-                setOperatorMode(
-                  value.role === 'operator' ||
-                    (value.role === 'traveller' && value.operator_signup),
-                )
               }
               if (!value) {
                 showBookings(false)
-                setOperatorMode(false)
               }
             }}
           />
         </nav>
       </header>
-      {bookings && profile && (
+      {bookings && profile && !operatorMode && (
         <MyBookings
           key={profile.id}
           explore={reset}
@@ -533,235 +524,246 @@ function App() {
       {adminMode && (
         <Admin key={profile.id} changed={() => refresh((x) => x + 1)} />
       )}
-      <main hidden={bookings || operatorMode || adminMode}>
-        <section className="hero">
-          <Landscape night={night} />
-          <div className="wrap intro">
-            <div className="eyebrow">
-              {night ? <Moon size={18} /> : <Sun size={18} />} TRIPS FROM
-              BENGALURU
+      {!operatorMode && (
+        <>
+          <main hidden={bookings || adminMode}>
+            <section className="hero">
+              <Landscape night={night} />
+              <div className="wrap intro">
+                <div className="eyebrow">
+                  {night ? <Moon size={18} /> : <Sun size={18} />} TRIPS FROM
+                  BENGALURU
+                </div>
+                <h1>
+                  Where to <em>next?</em>
+                </h1>
+                <p>Explore nearby escapes with verified local operators.</p>
+              </div>
+            </section>
+            <div className="wrap">
+              <form
+                className="searchForm"
+                ref={form}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const params = new URLSearchParams()
+                  new FormData(e.currentTarget).forEach((v, k) => {
+                    if (String(v).trim()) params.set(k, String(v).trim())
+                  })
+                  setQuery(params.toString())
+                  setPage(1)
+                  setOnlySaved(false)
+                  refresh((x) => x + 1)
+                }}
+              >
+                <label>
+                  <MapPin />
+                  <span>
+                    Destination
+                    <input
+                      name="search"
+                      placeholder="Where do you want to go?"
+                      maxLength={180}
+                    />
+                  </span>
+                </label>
+                <label>
+                  <CalendarDays />
+                  <span>
+                    Departure date
+                    <input name="date" type="date" />
+                  </span>
+                </label>
+                <label>
+                  <IndianRupee />
+                  <span>
+                    Budget per person
+                    <input
+                      name="max_price"
+                      type="number"
+                      min="0"
+                      max="99999999"
+                      placeholder="Any budget"
+                    />
+                  </span>
+                </label>
+                <button className="primary">
+                  <Search size={20} />
+                  Search trips
+                </button>
+              </form>
+              <div className="sectionTitle">
+                <h2>
+                  {onlySaved
+                    ? 'Saved trips'
+                    : query
+                      ? 'Search results'
+                      : 'Upcoming trips'}
+                </h2>
+                {query && !onlySaved ? (
+                  <button onClick={reset}>
+                    Clear filters <X size={16} />
+                  </button>
+                ) : (
+                  <small>
+                    {onlySaved
+                      ? 'Saved on this device'
+                      : data &&
+                        data.count +
+                          ' ' +
+                          (data.count === 1 ? 'trip' : 'trips') +
+                          ' available'}
+                  </small>
+                )}
+              </div>
+              <div aria-live="polite">
+                {error ? (
+                  <div className="notice">
+                    Couldn’t load trips.{' '}
+                    <button onClick={() => refresh((x) => x + 1)}>
+                      Try again
+                    </button>
+                  </div>
+                ) : !data ? (
+                  <div className="notice">Loading trips…</div>
+                ) : !data.results.length ? (
+                  <div className="notice">
+                    {onlySaved
+                      ? 'No upcoming trips saved. Select a heart to save one.'
+                      : query
+                        ? 'No trips found for this search.'
+                        : 'No upcoming trips are available yet.'}{' '}
+                    <button onClick={reset}>Explore all trips</button>
+                  </div>
+                ) : (
+                  data.results.map((t) => (
+                    <article key={t.id}>
+                      <div className="photo">
+                        <span className="duration">
+                          <Clock3 size={14} />
+                          {duration(t)}
+                        </span>
+                        <button
+                          aria-label={'Save ' + t.title}
+                          aria-pressed={saved.includes(t.id)}
+                          onClick={() => toggle(t.id)}
+                        >
+                          <Heart
+                            size={20}
+                            fill={
+                              saved.includes(t.id) ? 'currentColor' : 'none'
+                            }
+                          />
+                        </button>
+                      </div>
+                      <div className="info">
+                        <TripInfo trip={t} />
+                        <p>{t.description}</p>
+                      </div>
+                      <div className="cost">
+                        <strong>{price.format(+t.price_per_person)}</strong>
+                        <small>per person</small>
+                        <button
+                          className="primary"
+                          onClick={() => {
+                            select(t)
+                            modal.current?.showModal()
+                          }}
+                        >
+                          View trip <ArrowRight size={17} />
+                        </button>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+              {data && (data.next || data.previous) ? (
+                <div className="pages">
+                  <button
+                    disabled={!data.previous}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    <ChevronLeft />
+                    Previous
+                  </button>
+                  {page}
+                  <button
+                    disabled={!data.next}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Next
+                    <ChevronRight />
+                  </button>
+                </div>
+              ) : null}
+              <footer>
+                Illustrative landscape · Munnar by{' '}
+                <a href="https://unsplash.com/photos/Z_S1ZdDWxrc">
+                  ABHIRAM PH on Unsplash
+                </a>
+              </footer>
             </div>
-            <h1>
-              Where to <em>next?</em>
-            </h1>
-            <p>Explore nearby escapes with verified local operators.</p>
-          </div>
-        </section>
-        <div className="wrap">
-          <form
-            className="searchForm"
-            ref={form}
-            onSubmit={(e) => {
-              e.preventDefault()
-              const params = new URLSearchParams()
-              new FormData(e.currentTarget).forEach((v, k) => {
-                if (String(v).trim()) params.set(k, String(v).trim())
-              })
-              setQuery(params.toString())
-              setPage(1)
-              setOnlySaved(false)
-              refresh((x) => x + 1)
+          </main>
+          <dialog
+            ref={modal}
+            onCancel={(e) => {
+              if (locked) e.preventDefault()
+            }}
+            onClose={() => select(null)}
+            aria-label="Trip details"
+            onClick={(e) => {
+              if (!locked && e.target === e.currentTarget)
+                modal.current?.close()
             }}
           >
-            <label>
-              <MapPin />
-              <span>
-                Destination
-                <input
-                  name="search"
-                  placeholder="Where do you want to go?"
-                  maxLength={180}
-                />
-              </span>
-            </label>
-            <label>
-              <CalendarDays />
-              <span>
-                Departure date
-                <input name="date" type="date" />
-              </span>
-            </label>
-            <label>
-              <IndianRupee />
-              <span>
-                Budget per person
-                <input
-                  name="max_price"
-                  type="number"
-                  min="0"
-                  max="99999999"
-                  placeholder="Any budget"
-                />
-              </span>
-            </label>
-            <button className="primary">
-              <Search size={20} />
-              Search trips
-            </button>
-          </form>
-          <div className="sectionTitle">
-            <h2>
-              {onlySaved
-                ? 'Saved trips'
-                : query
-                  ? 'Search results'
-                  : 'Upcoming trips'}
-            </h2>
-            {query && !onlySaved ? (
-              <button onClick={reset}>
-                Clear filters <X size={16} />
-              </button>
-            ) : (
-              <small>
-                {onlySaved
-                  ? 'Saved on this device'
-                  : data &&
-                    data.count +
-                      ' ' +
-                      (data.count === 1 ? 'trip' : 'trips') +
-                      ' available'}
-              </small>
-            )}
-          </div>
-          <div aria-live="polite">
-            {error ? (
-              <div className="notice">
-                Couldn’t load trips.{' '}
-                <button onClick={() => refresh((x) => x + 1)}>Try again</button>
+            {selected && (
+              <div className="detailBody">
+                <div className="panorama">
+                  <span className="duration">
+                    <Clock3 size={14} />
+                    {duration(selected)}
+                  </span>
+                  <button
+                    className="close"
+                    aria-label="Close"
+                    disabled={locked}
+                    onClick={() => modal.current?.close()}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <div className="details">
+                  <TripInfo trip={selected} />
+                  <p>{selected.description}</p>
+                  <h4>
+                    <CalendarCheck size={19} /> Itinerary
+                  </h4>
+                  <p>{selected.itinerary}</p>
+                  <GroupEstimate
+                    key={selected.id}
+                    trip={selected}
+                    profile={profile}
+                    setLocked={setLocked}
+                    signIn={() => account.current?.showModal()}
+                    history={() => {
+                      modal.current?.close()
+                      setOnlySaved(false)
+                      showBookings(true)
+                    }}
+                    onChange={() => refresh((x) => x + 1)}
+                  />
+                  <button className="back" onClick={() => toggle(selected.id)}>
+                    <Heart size={18} />
+                    {saved.includes(selected.id)
+                      ? 'Remove from saved'
+                      : 'Save this trip'}
+                  </button>
+                </div>
               </div>
-            ) : !data ? (
-              <div className="notice">Loading trips…</div>
-            ) : !data.results.length ? (
-              <div className="notice">
-                {onlySaved
-                  ? 'No upcoming trips saved. Select a heart to save one.'
-                  : query
-                    ? 'No trips found for this search.'
-                    : 'No upcoming trips are available yet.'}{' '}
-                <button onClick={reset}>Explore all trips</button>
-              </div>
-            ) : (
-              data.results.map((t) => (
-                <article key={t.id}>
-                  <div className="photo">
-                    <span className="duration">
-                      <Clock3 size={14} />
-                      {duration(t)}
-                    </span>
-                    <button
-                      aria-label={'Save ' + t.title}
-                      aria-pressed={saved.includes(t.id)}
-                      onClick={() => toggle(t.id)}
-                    >
-                      <Heart
-                        size={20}
-                        fill={saved.includes(t.id) ? 'currentColor' : 'none'}
-                      />
-                    </button>
-                  </div>
-                  <div className="info">
-                    <TripInfo trip={t} />
-                    <p>{t.description}</p>
-                  </div>
-                  <div className="cost">
-                    <strong>{price.format(+t.price_per_person)}</strong>
-                    <small>per person</small>
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        select(t)
-                        modal.current?.showModal()
-                      }}
-                    >
-                      View trip <ArrowRight size={17} />
-                    </button>
-                  </div>
-                </article>
-              ))
             )}
-          </div>
-          {data && (data.next || data.previous) ? (
-            <div className="pages">
-              <button
-                disabled={!data.previous}
-                onClick={() => setPage(page - 1)}
-              >
-                <ChevronLeft />
-                Previous
-              </button>
-              {page}
-              <button disabled={!data.next} onClick={() => setPage(page + 1)}>
-                Next
-                <ChevronRight />
-              </button>
-            </div>
-          ) : null}
-          <footer>
-            Illustrative landscape · Munnar by{' '}
-            <a href="https://unsplash.com/photos/Z_S1ZdDWxrc">
-              ABHIRAM PH on Unsplash
-            </a>
-          </footer>
-        </div>
-      </main>
-      <dialog
-        ref={modal}
-        onCancel={(e) => {
-          if (locked) e.preventDefault()
-        }}
-        onClose={() => select(null)}
-        aria-label="Trip details"
-        onClick={(e) => {
-          if (!locked && e.target === e.currentTarget) modal.current?.close()
-        }}
-      >
-        {selected && (
-          <div className="detailBody">
-            <div className="panorama">
-              <span className="duration">
-                <Clock3 size={14} />
-                {duration(selected)}
-              </span>
-              <button
-                className="close"
-                aria-label="Close"
-                disabled={locked}
-                onClick={() => modal.current?.close()}
-              >
-                <X />
-              </button>
-            </div>
-            <div className="details">
-              <TripInfo trip={selected} />
-              <p>{selected.description}</p>
-              <h4>
-                <CalendarCheck size={19} /> Itinerary
-              </h4>
-              <p>{selected.itinerary}</p>
-              <GroupEstimate
-                key={selected.id}
-                trip={selected}
-                profile={profile}
-                setLocked={setLocked}
-                signIn={() => account.current?.showModal()}
-                history={() => {
-                  modal.current?.close()
-                  setOnlySaved(false)
-                  showBookings(true)
-                  setOperatorMode(false)
-                }}
-                onChange={() => refresh((x) => x + 1)}
-              />
-              <button className="back" onClick={() => toggle(selected.id)}>
-                <Heart size={18} />
-                {saved.includes(selected.id)
-                  ? 'Remove from saved'
-                  : 'Save this trip'}
-              </button>
-            </div>
-          </div>
-        )}
-      </dialog>
+          </dialog>
+        </>
+      )}
     </>
   )
 }

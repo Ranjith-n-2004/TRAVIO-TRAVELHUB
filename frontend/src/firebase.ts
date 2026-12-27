@@ -33,6 +33,14 @@ export type Profile = {
   account_status: string
 }
 
+// Operator applicants stay in the business workspace throughout review.
+export function isOperatorAccount(profile: Profile | null) {
+  return (
+    profile?.role === 'operator' ||
+    (profile?.role === 'traveller' && profile.operator_signup)
+  )
+}
+
 // Always ask the SDK for a current token. Never pass the password to Django.
 export async function loadProfile(
   user: User,

@@ -80,14 +80,25 @@ class BookingFlowTests(TestCase):
     def test_owner_scope_and_traveller_privacy(self):
         pk = self.reserve().json()["id"]
         self.client.force_authenticate(self.other)
-        for route in ("bookings", "operators/bookings"):
-            url = f"/api/{route}/"
-            self.assertEqual(self.client.get(url).json()["count"], 0)
-            self.assertEqual(self.client.post(f"{url}{pk}/cancel/").status_code, 404)
-        self.assertEqual(self.reserve(1).status_code, 201)
+        url = "/api/operators/bookings/"
+        self.assertEqual(self.client.get(url).json()["count"], 0)
+        self.assertEqual(self.client.post(f"{url}{pk}/cancel/").status_code, 404)
+        self.assertEqual(self.reserve(1).status_code, 403)
         self.client.force_authenticate(self.owner)
-        self.assertEqual(self.client.get("/api/operators/bookings/").json()["count"], 2)
+        self.assertEqual(self.client.get(url).json()["count"], 1)
         self.assertEqual(self.client.post(f"/api/operators/bookings/{pk}/cancel/").status_code, 200)
+
+    def test_business_accounts_cannot_use_personal_booking_routes(self):
+        pk = self.reserve().json()["id"]
+        self.assertEqual(self.client.get("/api/operators/bookings/").status_code, 403)
+        applicant = User.objects.create(firebase_uid="applicant", operator_signup=True)
+        for user in (applicant, self.owner, self.other):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.reserve(1).status_code, 403)
+            self.assertEqual(self.client.get("/api/bookings/").status_code, 403)
+            self.assertEqual(self.client.get(f"/api/bookings/{pk}/").status_code, 403)
+            self.assertEqual(self.client.post(f"/api/bookings/{pk}/cancel/").status_code, 403)
+        self.assertEqual(Booking.objects.get().booking_status, "confirmed")
 
     def test_contact_is_private_and_independent_of_profile_edits(self):
         for invalid in ({"traveller_name": "  "}, {"traveller_phone": "abc"}):

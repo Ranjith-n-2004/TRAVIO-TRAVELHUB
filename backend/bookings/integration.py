@@ -38,6 +38,26 @@ class BookingFlowTests(TestCase):
             "trip_id": self.trip.pk, "participant_count": count, **values,
         }, format="json")
 
+    def test_operator_tracking_counts_groups_and_people_separately(self):
+        first = self.reserve(2).json()["id"]
+        self.reserve(1)
+        roster = f"/api/operators/bookings/?trip_id={self.trip.pk}"
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(roster).json()["count"], 0)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get(roster + "bad").status_code, 400)
+        self.assertEqual(self.client.get(roster + "0").json()["count"], 0)
+
+        def totals():
+            row = self.client.get("/api/operators/trips/").json()["results"][0]
+            return row["confirmed_groups"], row["booked_people"]
+
+        self.assertEqual(totals(), (2, 3))
+        self.client.post(f"/api/operators/bookings/{first}/cancel/")
+        self.assertEqual(totals(), (1, 1))
+        # Keep cancelled groups visible for the operator's booking history.
+        self.assertEqual(self.client.get(roster).json()["count"], 2)
+
     def test_group_price_availability_and_sold_out(self):
         result = self.reserve()
         self.assertEqual(result.status_code, 201)

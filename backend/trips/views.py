@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
@@ -9,7 +10,7 @@ from accounts.authentication import FirebaseAuthentication
 from accounts.models import User
 from operators.models import OperatorApplication
 from .models import Trip
-from .serializers import TripSerializer
+from .serializers import OperatorListingSerializer, TripSerializer
 
 
 class IsApprovedOperator(BasePermission):
@@ -35,9 +36,21 @@ class OperatorTrips(viewsets.ModelViewSet):
     pagination_class = TripPages
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
+    def get_serializer_class(self):
+        return OperatorListingSerializer if self.action == "list" else TripSerializer
+
     def get_queryset(self):
         # Filtering here also protects detail URLs, even if someone guesses a trip ID.
         trips = Trip.objects.filter(operator=self.request.user, cancelled_at=None)
+        if self.action == "list":
+            from bookings.models import Booking
+
+            # One reservation can cover several people. Cancelled groups use no capacity.
+            confirmed = Q(bookings__booking_status=Booking.Status.CONFIRMED)
+            trips = trips.annotate(
+                confirmed_groups=Count("bookings", filter=confirmed),
+                booked_people=Sum("bookings__participant_count", filter=confirmed, default=0),
+            )
         if self.action in ("partial_update", "destroy"):
             trips = trips.select_for_update()
         return trips.order_by("departure_at", "id")

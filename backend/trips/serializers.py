@@ -33,6 +33,15 @@ class TripSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class OperatorListingSerializer(TripSerializer):
+    confirmed_groups = serializers.IntegerField(read_only=True)
+    booked_people = serializers.IntegerField(read_only=True)
+
+    class Meta(TripSerializer.Meta):
+        fields = TripSerializer.Meta.fields + ("confirmed_groups", "booked_people")
+        read_only_fields = fields
+
+
 class PublicTripSerializer(serializers.ModelSerializer):
     available_capacity = serializers.IntegerField(read_only=True)
 

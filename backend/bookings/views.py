@@ -1,6 +1,6 @@
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
-from rest_framework import viewsets
+from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission
@@ -57,6 +57,13 @@ class OperatorBookings(BookingHistory):
     serializer_class = OperatorBookingDetails
 
     def get_queryset(self):
-        return Booking.objects.filter(trip__operator=self.request.user).select_related(
+        # Apply the ownership check even when a trip ID is supplied by the browser.
+        bookings = Booking.objects.filter(trip__operator=self.request.user)
+        if self.action == "list" and "trip_id" in self.request.query_params:
+            trip_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1).run_validation(
+                self.request.query_params["trip_id"]
+            )
+            bookings = bookings.filter(trip_id=trip_id)
+        return bookings.select_related(
             "trip", "traveller",
         ).order_by("-id")

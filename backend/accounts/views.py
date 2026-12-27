@@ -1,5 +1,6 @@
 from django.contrib.auth.hashers import make_password
 from firebase_admin import auth, exceptions
+from google.auth.exceptions import GoogleAuthError
 from rest_framework.authentication import get_authorization_header
 from rest_framework.decorators import api_view, authentication_classes
 from rest_framework.response import Response
@@ -25,7 +26,8 @@ def register(request):
         claims = verify_firebase_token(parts[1].decode("ascii"))
     except (auth.InvalidIdTokenError, auth.UserDisabledError, auth.UserNotFoundError, ValueError):
         return unauthorized
-    except exceptions.FirebaseError:
+    except (exceptions.FirebaseError, GoogleAuthError):
+        # Verification could not finish. Stop before touching the user table.
         return Response({"detail": "Firebase is temporarily unavailable."}, status=503)
 
     # An ID token proves who signed in. Email ownership requires a separate check.

@@ -3,6 +3,7 @@ from unittest.mock import patch
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from firebase_admin import auth
+from google.auth.exceptions import TransportError
 
 from . import firebase
 
@@ -32,3 +33,22 @@ class FirebaseTests(SimpleTestCase):
         verify.side_effect = auth.InvalidIdTokenError("Invalid test token")
         with self.assertRaises(auth.InvalidIdTokenError):
             firebase.verify_firebase_token("bad-token")
+
+    @patch("accounts.firebase.sleep")
+    @patch("accounts.firebase.get_firebase_app")
+    @patch("accounts.firebase.auth.verify_id_token")
+    def test_connection_drop_retries_once(self, verify, get_app, sleep):
+        verify.side_effect = [TransportError("disconnected"), {"uid": "example"}]
+        self.assertEqual(firebase.verify_firebase_token("test"), {"uid": "example"})
+        self.assertEqual(verify.call_count, 2)
+        sleep.assert_called_once_with(1)
+        verify.assert_called_with("test", app=get_app.return_value, check_revoked=True)
+
+    @patch("accounts.firebase.sleep")
+    @patch("accounts.firebase.get_firebase_app")
+    @patch("accounts.firebase.auth.verify_id_token")
+    def test_persistent_disconnect_stops_after_retry(self, verify, get_app, sleep):
+        verify.side_effect = TransportError("disconnected")
+        with self.assertRaises(TransportError):
+            firebase.verify_firebase_token("test")
+        self.assertEqual(verify.call_count, 2)

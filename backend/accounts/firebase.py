@@ -1,9 +1,11 @@
 from threading import Lock
+from time import sleep
 
 import firebase_admin
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from firebase_admin import auth
+from google.auth.exceptions import TransportError
 
 
 _app = None
@@ -33,4 +35,11 @@ def verify_firebase_token(id_token):
     # Firebase checks the signature, expiry and intended project. Only use
     # the returned UID for account lookup, never a UID sent by the browser.
     # Ask Firebase to reject revoked sessions and disabled users too.
-    return auth.verify_id_token(id_token, app=get_firebase_app(), check_revoked=True)
+    app = get_firebase_app()
+    try:
+        return auth.verify_id_token(id_token, app=app, check_revoked=True)
+    except TransportError:
+        # A dropped connection during Google's credential refresh can be temporary.
+        # Retry only this read, never a rejected token or a database write.
+        sleep(1)
+        return auth.verify_id_token(id_token, app=app, check_revoked=True)

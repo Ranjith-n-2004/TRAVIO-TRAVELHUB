@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 from firebase_admin import auth
+from google.auth.exceptions import TransportError
 
 from .models import User
 
@@ -52,3 +53,8 @@ class RegistrationTests(SimpleTestCase):
     def test_suspended_user_cannot_register_again(self):
         self.lookup.return_value = (User(account_status=User.Status.SUSPENDED), False)
         self.assertEqual(self.register().status_code, 403)
+
+    def test_google_connection_failure_leaves_profiles_untouched(self):
+        self.verify.side_effect = TransportError("disconnected")
+        self.assertEqual(self.register().status_code, 503)
+        self.lookup.assert_not_called()

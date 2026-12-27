@@ -12,7 +12,7 @@ class RegistrationTests(SimpleTestCase):
 
     def setUp(self):
         # Simulate Firebase and MySQL so no real account or token is needed.
-        self.verify = self.enterContext(patch("accounts.views.verify_firebase_token"))
+        self.verify = self.enterContext(patch("accounts.authentication.verify_firebase_token"))
         self.lookup = self.enterContext(patch.object(User.objects, "get_or_create"))
         self.verify.return_value = {
             "uid": "verified-id", "email": "demo@example.com", "email_verified": True,

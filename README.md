@@ -65,6 +65,17 @@ Before deployment, confirm capacity and usage limits for both providers.
 If free resources are unavailable, continue locally and review the budget
 before enabling any paid services.
 
+### Check the signed-in profile
+
+Send a Firebase ID token as a Bearer token to `GET /api/auth/me/`. Django
+uses its verified UID to read the active profile. This endpoint never creates
+an account. Missing or invalid tokens return 401. Unverified emails, missing
+profiles and inactive accounts return 403.
+
+For a local check, set `FIREBASE_WEB_API_KEY` in `.env` alongside the Admin SDK
+settings. Run `python backend/manage.py check_login` and enter your registered
+test account credentials at the prompts. No separate server is needed.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

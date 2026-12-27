@@ -13,8 +13,9 @@ prices, itineraries and available places without messaging each operator.
 3. The backend checks availability and records the booking if enough places remain.
 4. The traveller can check booking status. Payment can stay pending in the first release.
 
-Operators will manage trips and bookings. Online payments and individual seat
-selection are outside the first release.
+Travellers book by participant count. TRAVIO does not select, assign or track
+specific seats. Operators manage trips and bookings. Online payments are
+outside the first release.
 
 ## Current status
 
@@ -30,6 +31,8 @@ endpoint checks the API only and does not query the database.
 | Sign-in | Email and password | Firebase Authentication |
 | API | Python and Django REST Framework | Oracle Cloud Infrastructure (OCI) Compute |
 | Database | MySQL through the Django ORM | Oracle MySQL HeatWave |
+
+See the [database design](docs/database.md) for model fields, roles and booking rules.
 
 ### How a booking will work
 

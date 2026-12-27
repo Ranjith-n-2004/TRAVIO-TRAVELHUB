@@ -45,8 +45,20 @@ See the [database design](docs/database.md) for model fields, roles and booking 
 
 ### Development and deployment plan
 
-Local development uses MySQL. Sign-in,
-booking APIs and cloud deployment are still pending.
+Local development uses MySQL. Client sign-in, booking APIs and deployment
+are still pending.
+
+### Register a traveller profile
+
+Set `FIREBASE_PROJECT_ID` and `GOOGLE_APPLICATION_CREDENTIALS` in your local
+`.env`. The second value is the path to a private service account file outside
+the repository. Never commit the file or a token.
+
+After email verification, refresh the Firebase ID token and send it over HTTPS
+in the `Authorization: Bearer <ID_TOKEN>` header of `POST /api/auth/register/`.
+No request body is needed. Django returns the profile ID and role with HTTP 201
+on creation or 200 on a repeat request. This endpoint does not create a Firebase
+account. It links an existing Firebase identity to a local profile.
 
 We target INR 0 per month using Firebase Spark and OCI Always Free resources.
 Before deployment, confirm capacity and usage limits for both providers.

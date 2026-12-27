@@ -22,7 +22,7 @@ class FirebaseTests(SimpleTestCase):
         verify.return_value = {"uid": "example"}
         for token in ("first", "second"):
             self.assertEqual(firebase.verify_firebase_token(token), {"uid": "example"})
-            verify.assert_called_with(token, app=initialize.return_value)
+            verify.assert_called_with(token, app=initialize.return_value, check_revoked=True)
         initialize.assert_called_once_with(options={"projectId": "travio-test"}, name="travio")
         self.assertEqual(verify.call_count, 2)
 

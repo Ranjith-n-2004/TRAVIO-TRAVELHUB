@@ -89,6 +89,23 @@ The phone is contact information only and is not verified by Firebase.
 Run `python backend/manage.py update_profile` to try this locally. The command
 asks for confirmation before saving. Press Enter at either field to keep it.
 
+### Apply to become an operator
+
+An active traveller can send `POST /api/operators/apply/` with the same
+Firebase Bearer token and a JSON body like this.
+
+```json
+{
+  "agency_name": "Coorg Tours",
+  "contact_number": "+91 98765 43210",
+  "business_details": "Guided weekend walks"
+}
+```
+
+A successful request returns HTTP 201 with the application ID and a
+`pending` approval status. The traveller keeps their current role.
+A second active application returns 409. A rejected applicant can reapply.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

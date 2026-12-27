@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import User
+from .phone import normalize_phone
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -26,11 +27,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         # Keep the optional country prefix and strip spaces and hyphens.
         if not value:
             return ""
-        number = value.replace(" ", "").replace("-", "")
-        digits = number.removeprefix("+")
-        if not (digits.isascii() and digits.isdigit() and 7 <= len(digits) <= 15):
-            raise serializers.ValidationError("Enter 7 to 15 digits with an optional leading +.")
-        return number
+        return normalize_phone(value)
 
     def update(self, instance, validated_data):
         # A partial save leaves unrelated changes, such as admin approval, intact.

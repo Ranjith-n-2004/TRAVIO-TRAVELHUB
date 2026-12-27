@@ -53,7 +53,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # Django REST Framework uses the app name rest_framework inside Django.
     'rest_framework',
+    'accounts',
 ]
+
+# All Django relationships to users should use our Firebase-linked profile.
+AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

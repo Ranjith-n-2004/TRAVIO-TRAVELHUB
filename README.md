@@ -80,6 +80,8 @@ Check the database connection and start the server from the repository root.
 
 ```powershell
 python backend/manage.py check --database default
+# Apply pending schema changes to the configured MySQL database.
+python backend/manage.py migrate
 python backend/manage.py runserver
 ```
 

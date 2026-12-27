@@ -9,7 +9,7 @@ User = get_user_model()
 
 class UserTests(SimpleTestCase):
     def test_registration_cannot_grant_privileges(self):
-        # Skip the database write until we create the first migration.
+        # Test registration defaults without writing to the database.
         with patch.object(User, "save") as save:
             user = User.objects.create_user(
                 "ExampleUID", "traveller@example.com", role="admin",

@@ -51,7 +51,10 @@ class OperatorTrips(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         # Changed details need a fresh administrator review before publication.
-        serializer.save(approval_status=Trip.Status.PENDING, reviewed_at=None, reviewed_by=None)
+        serializer.save(
+            approval_status=Trip.Status.PENDING, reviewed_at=None,
+            reviewed_by=None, rejection_reason="",
+        )
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):

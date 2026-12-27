@@ -10,7 +10,7 @@ from operators.views import admin_applications, apply, review_application
 from .views import health
 
 urlpatterns = [
-    path('api/operators/trips/', include('trips.urls')),
+    path('api/', include('trips.urls')),
     path('admin/', admin.site.urls),
     path('api/auth/register/', register, name='register'),
     path('api/auth/me/', me, name='me'),

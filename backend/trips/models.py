@@ -35,6 +35,7 @@ class Trip(models.Model):
         null=True, blank=True, editable=False,
     )
     reviewed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    rejection_reason = models.TextField(blank=True, editable=False)
     cancelled_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:

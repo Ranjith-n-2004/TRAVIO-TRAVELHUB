@@ -51,7 +51,7 @@ manage trips. Django admin site access is a separate staff permission.
 | --- | --- |
 | User | firebase_uid, name, email, phone, role, account_status |
 | OperatorApplication | applicant_id, agency_name, contact_number, business_details, approval_status, rejection_reason, reviewed_by_id, reviewed_at |
-| Trip | operator_id, title, destination, category, description, itinerary, departure_at, return_at, price_per_person, capacity, approval_status, reviewed_by_id, reviewed_at, cancelled_at |
+| Trip | operator_id, title, destination, category, description, itinerary, departure_at, return_at, price_per_person, capacity, approval_status, rejection_reason, reviewed_by_id, reviewed_at, cancelled_at |
 | Booking | traveller_id, trip_id, participant_count, unit_price, total_price, booking_status, payment_status |
 | SupportRequest | user_id, subject, message, status |
 

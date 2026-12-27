@@ -1,3 +1,6 @@
+from datetime import date
+from decimal import Decimal
+
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -10,9 +13,9 @@ class TripSerializer(serializers.ModelSerializer):
         fields = (
             "id", "title", "destination", "category", "description", "itinerary",
             "departure_at", "return_at", "price_per_person", "capacity",
-            "approval_status", "created_at",
+            "approval_status", "created_at", "rejection_reason",
         )
-        read_only_fields = ("id", "approval_status", "created_at")
+        read_only_fields = ("id", "approval_status", "created_at", "rejection_reason")
 
     def validate(self, attrs):
         # A client cannot choose an operator or change a review decision.
@@ -27,4 +30,40 @@ class TripSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"departure_at": "Choose a future departure."})
         if end <= start:
             raise serializers.ValidationError({"return_at": "Return must be after departure."})
+        return attrs
+
+
+class PublicTripSerializer(serializers.ModelSerializer):
+    # Explicit fields keep private review notes out of both public endpoints.
+    class Meta:
+        model = Trip
+        fields = (
+            "id", "title", "destination", "category", "description", "itinerary",
+            "departure_at", "return_at", "price_per_person", "capacity",
+        )
+        read_only_fields = fields
+
+
+class ReviewTripSerializer(TripSerializer):
+    class Meta(TripSerializer.Meta):
+        fields = TripSerializer.Meta.fields + ("operator_id", "reviewed_at", "reviewed_by_id")
+        read_only_fields = fields
+
+
+class TripFilters(serializers.Serializer):
+    search = serializers.CharField(max_length=180, required=False)
+    destination = serializers.CharField(max_length=150, required=False)
+    category = serializers.CharField(max_length=80, required=False)
+    date = serializers.DateField(required=False)
+    min_price = serializers.DecimalField(10, 2, min_value=Decimal("0"), required=False)
+    max_price = serializers.DecimalField(10, 2, min_value=Decimal("0"), required=False)
+
+    def validate_date(self, value):
+        if value.year < 1001 or value == date.max:
+            raise serializers.ValidationError("Choose a valid departure date.")
+        return value
+
+    def validate(self, attrs):
+        if "max_price" in attrs and attrs.get("min_price", 0) > attrs["max_price"]:
+            raise serializers.ValidationError("Minimum price cannot exceed maximum price.")
         return attrs

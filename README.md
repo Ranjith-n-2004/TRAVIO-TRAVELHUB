@@ -164,7 +164,30 @@ Confirm with `y` to submit. Capacity is a participant count.
 Use a Firebase Bearer token on all routes. For POST send title, destination,
 category, description, itinerary, departure_at, return_at, price_per_person
 and capacity as JSON. Include time zone offsets on both timestamps.
-Trip approval and public search are still pending.
+### Review trips
+
+Run `python backend/manage.py review_trip` as an administrator to list pending
+IDs. Run `python backend/manage.py review_trip 1 approve` or replace `approve`
+with `reject`. Substitute the correct trip ID. Review the details before
+confirming. A rejection requires a reason the operator can see.
+
+- GET `/api/admin/trips/?status=pending` or `/api/admin/trips/{id}/`
+- POST `/api/admin/trips/{id}/approve/`
+- POST `/api/admin/trips/{id}/reject/` with `{"rejection_reason":"Include the pickup point."}`
+
+### Find trips without signing in
+
+Open [public trips](http://127.0.0.1:8000/api/trips/) or use
+`GET /api/trips/{id}/`. Only upcoming, approved, non-cancelled trips from
+active approved operators appear. Results show 20 trips per page, earliest first.
+
+Search titles and destinations with `search`. Combine exact `destination` and
+`category` filters with `date` (YYYY-MM-DD in India time), `min_price`
+and `max_price` (inclusive INR per person). For example,
+`/api/trips/?destination=Coorg&max_price=3000`.
+
+Run the isolated trip flow tests with
+`python backend/manage.py test trips.integration --settings=config.test_settings`.
 
 ## Development
 

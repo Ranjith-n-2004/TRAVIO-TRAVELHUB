@@ -1,11 +1,14 @@
+from django.views.decorators.cache import never_cache
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.authentication import FirebaseAuthentication
 from accounts.models import User
 from .models import OperatorApplication
-from .serializers import OperatorApplicationSerializer
+from .permissions import IsTravioAdmin
+from .serializers import AdminApplicationSerializer, OperatorApplicationSerializer
 
 
 @api_view(["POST"])
@@ -29,3 +32,21 @@ def apply(request):
 
     # The model defaults to pending. Applying never grants operator permissions.
     return Response({"id": application.pk, "approval_status": application.approval_status}, status=201)
+
+
+@never_cache
+@api_view(["GET"])
+@authentication_classes([FirebaseAuthentication])
+@permission_classes([IsTravioAdmin])
+def admin_applications(request):
+    """List applications only after Firebase and the local admin role are verified."""
+    # Fetch applicant names in the same query. The ID breaks ties in creation time.
+    applications = OperatorApplication.objects.select_related("applicant").order_by(
+        "-created_at", "-id"
+    )
+    # Return one page at a time so the list stays manageable as more agencies apply.
+    pagination = PageNumberPagination()
+    pagination.page_size = 20
+    page = pagination.paginate_queryset(applications, request)
+    data = AdminApplicationSerializer(page, many=True).data
+    return pagination.get_paginated_response(data)

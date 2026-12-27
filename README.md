@@ -122,7 +122,16 @@ to verify the role.
 
 The command refuses existing TRAVIO profiles and stops if an administrator
 already exists. This role does not grant access to Django's staff site.
-Operator review endpoints are still pending.
+
+### List operator applications
+
+Active TRAVIO admins can use `GET /api/admin/operators/applications/` with
+a Firebase Bearer token. The response includes all statuses, newest first,
+with 20 applications per page. Use `?page=2` for the next page.
+
+Run `python backend/manage.py list_applications` and sign in as the admin
+to see application IDs, agency names and statuses. Use `--page 2` for page two.
+This command is read-only. Approval and rejection are still pending.
 
 ## Development
 

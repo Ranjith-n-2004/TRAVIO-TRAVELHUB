@@ -6,7 +6,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true })
 try {
   const page = await browser.newPage()
   page.setDefaultTimeout(5500)
-  for (const width of [1360, 390]) {
+  for (const width of [1360, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('http://127.0.0.1:5173/')
     const first = page.locator('article').first()
@@ -21,11 +21,34 @@ try {
         path: process.env.CAPTURE + width + '.png',
         fullPage: true,
       })
+    await page.getByLabel('Switch to night mode').click()
+    await page.reload()
+    await page.getByLabel('Switch to day mode').waitFor()
+    await first.waitFor()
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: process.env.CAPTURE + width + 'night.png',
+        fullPage: true,
+      })
+    await page.getByLabel('Switch to day mode').click()
     await page.locator('[name=max_price]').fill('99999999')
     await page.getByText('Search trips').click()
     await page.getByText('Search results').waitFor()
     await first.getByText('View trip').click()
     await page.getByText('Itinerary').waitFor()
+    const plus = page.getByLabel('Add traveller')
+    if ((await plus.count()) && (await plus.isEnabled())) {
+      const total = page.getByLabel('Estimated total')
+      const before = await total.innerText()
+      await plus.click()
+      assert.notEqual(before, await total.innerText())
+      await page.getByLabel('Remove traveller').click()
+      assert.equal(before, await total.innerText())
+    }
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: process.env.CAPTURE + width + 'dialog.png',
+      })
     await page.getByText('Save this trip').click()
     await page.keyboard.press('Escape')
     await page.reload()

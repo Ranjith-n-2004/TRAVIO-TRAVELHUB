@@ -24,6 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Variables already set in the shell take priority over values from the file.
 load_dotenv(BASE_DIR.parent / ".env", override=False)
 
+# Use the exact Firebase project ID from the console, not its display name.
+# Leave this blank until sign-in is configured. The health endpoint still works.
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "").strip()
+
 # Environment values are strings. Only an explicit "true" enables debug pages.
 DEBUG = os.getenv("DJANGO_DEBUG", "false").strip().lower() == "true"
 

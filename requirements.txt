@@ -1,6 +1,7 @@
 asgiref==3.14.0
 Django==5.2.20
 djangorestframework==3.18.3
+firebase-admin==7.8.0
 mysqlclient==2.3.2
 python-dotenv==1.2.5
 sqlparse==0.6.1

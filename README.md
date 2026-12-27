@@ -76,6 +76,19 @@ For a local check, set `FIREBASE_WEB_API_KEY` in `.env` alongside the Admin SDK
 settings. Run `python backend/manage.py check_login` and enter your registered
 test account credentials at the prompts. No separate server is needed.
 
+### Edit your profile
+
+Use the same Bearer token with `PATCH /api/auth/me/`. Send a JSON object
+with `name`, `phone` or both. For example, `{"name": "Maya Rao"}` preserves
+the existing phone number. Other fields cause HTTP 400 and no changes.
+
+A name must contain text. A phone number accepts 7 to 15 digits, an optional
+leading +, spaces and hyphens. Send `{"phone": ""}` to remove the number.
+The phone is contact information only and is not verified by Firebase.
+
+Run `python backend/manage.py update_profile` to try this locally. The command
+asks for confirmation before saving. Press Enter at either field to keep it.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

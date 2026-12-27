@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from .authentication import FirebaseAuthentication, verified_claims
 from .models import User
+from .serializers import ProfileSerializer
 
 
 @api_view(["POST"])
@@ -33,16 +34,16 @@ def register(request):
 
 
 @never_cache
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @authentication_classes([FirebaseAuthentication])
 @permission_classes([IsAuthenticated])
 def me(request):
-    """Return only the signed-in user's profile, even if a different ID is supplied."""
-    user = request.user
-    return Response({
-        "id": user.pk,
-        "name": user.name,
-        "email": user.email,
-        "role": user.role,
-        "account_status": user.account_status,
-    })
+    """Use only the profile selected by the verified Firebase UID."""
+    if request.method == "PATCH":
+        # partial=True keeps omitted fields unchanged.
+        profile = ProfileSerializer(request.user, data=request.data, partial=True)
+        profile.is_valid(raise_exception=True)
+        profile.save()
+    else:
+        profile = ProfileSerializer(request.user)
+    return Response(profile.data)

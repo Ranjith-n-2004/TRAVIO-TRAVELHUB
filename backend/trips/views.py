@@ -1,0 +1,63 @@
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import viewsets
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import BasePermission
+
+from accounts.authentication import FirebaseAuthentication
+from accounts.models import User
+from operators.models import OperatorApplication
+from .models import Trip
+from .serializers import TripSerializer
+
+
+class IsApprovedOperator(BasePermission):
+    def has_permission(self, request, view):
+        # FirebaseAuthentication has already blocked inactive accounts.
+        user = request.user
+        return (
+            user.is_authenticated and user.role == User.Role.OPERATOR
+            and user.operator_applications.filter(
+                approval_status=OperatorApplication.Status.APPROVED,
+            ).exists()
+        )
+
+
+class TripPages(PageNumberPagination):
+    page_size = 20
+
+
+class OperatorTrips(viewsets.ModelViewSet):
+    authentication_classes = [FirebaseAuthentication]
+    permission_classes = [IsApprovedOperator]
+    serializer_class = TripSerializer
+    pagination_class = TripPages
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        # Filtering here also protects detail URLs, even if someone guesses a trip ID.
+        trips = Trip.objects.filter(operator=self.request.user, cancelled_at=None)
+        if self.action in ("partial_update", "destroy"):
+            trips = trips.select_for_update()
+        return trips.order_by("departure_at", "id")
+
+    def perform_create(self, serializer):
+        serializer.save(operator=self.request.user)
+
+    @transaction.atomic
+    def partial_update(self, request, *args, **kwargs):
+        # Lock the current trip until validation and the write both finish.
+        return super().partial_update(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        # Changed details need a fresh administrator review before publication.
+        serializer.save(approval_status=Trip.Status.PENDING, reviewed_at=None, reviewed_by=None)
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
+    def perform_destroy(self, instance):
+        # Preserve the departure for booking history and hide it from active lists.
+        instance.cancelled_at = timezone.now()
+        instance.save(update_fields=["cancelled_at"])

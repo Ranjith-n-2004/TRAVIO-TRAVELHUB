@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'accounts',
     'operators',
+    'trips',
 ]
 
 # All Django relationships to users should use our Firebase-linked profile.

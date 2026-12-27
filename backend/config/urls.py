@@ -1,7 +1,7 @@
 """Django checks these URL patterns in order and calls the first matching view."""
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 
 from accounts.views import me, register
 from operators.views import admin_applications, apply, review_application
@@ -10,6 +10,7 @@ from operators.views import admin_applications, apply, review_application
 from .views import health
 
 urlpatterns = [
+    path('api/operators/trips/', include('trips.urls')),
     path('admin/', admin.site.urls),
     path('api/auth/register/', register, name='register'),
     path('api/auth/me/', me, name='me'),

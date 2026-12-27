@@ -147,6 +147,25 @@ The commands call `POST /api/admin/operators/applications/{id}/approve/` or
 token. Rejection requires a JSON body such as `{"rejection_reason":"Please include your service area."}`.
 Both actions record the administrator and review time. Repeat decisions return HTTP 409.
 
+### Manage operator trips
+
+Run `python backend/manage.py create_trip` as an approved operator. Enter future
+dates in India time using `YYYY-MM-DD HH:MM` and a price per participant in INR.
+Confirm with `y` to submit. Capacity is a participant count.
+
+| Method | Endpoint | Result |
+| --- | --- | --- |
+| POST | `/api/operators/trips/` | Submit a pending trip |
+| GET | `/api/operators/trips/` | List your non-cancelled trips, 20 per page |
+| GET | `/api/operators/trips/{id}/` | View one of your trips |
+| PATCH | `/api/operators/trips/{id}/` | Edit details and return the trip to pending review |
+| DELETE | `/api/operators/trips/{id}/` | Cancel the trip and preserve its record |
+
+Use a Firebase Bearer token on all routes. For POST send title, destination,
+category, description, itinerary, departure_at, return_at, price_per_person
+and capacity as JSON. Include time zone offsets on both timestamps.
+Trip approval and public search are still pending.
+
 ## Development
 
 Run these PowerShell commands from the repository root with Python 3.14.

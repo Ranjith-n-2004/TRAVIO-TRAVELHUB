@@ -21,6 +21,9 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/dm-sans'
+import { type Profile, accountRequest, ApiError } from './firebase'
+import { MyBookings, type Booking, money } from './Bookings'
+import { Ticket, CircleCheck } from 'lucide-react'
 import { Account } from './Account'
 import { Landscape } from './Landscape'
 import './style.css'
@@ -49,11 +52,7 @@ const dates = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
   year: 'numeric',
 })
-const price = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 0,
-})
+const price = money
 const storageKey = 'travio.saved'
 
 function savedIds(): number[] {
@@ -128,11 +127,81 @@ function duration(trip: Trip) {
     : nights + 1 + ' days · ' + nights + (nights === 1 ? ' night' : ' nights')
 }
 
-function GroupEstimate({ trip }: { trip: Trip }) {
+type ReservationProps = {
+  trip: Trip
+  profile: Profile | null
+  signIn: () => void
+  onChange: () => void
+  history: () => void
+  setLocked: (locked: boolean) => void
+}
+
+function GroupEstimate({
+  trip,
+  profile,
+  signIn,
+  onChange,
+  history,
+  setLocked,
+}: ReservationProps) {
+  const [phase, setPhase] = useState<
+    'choose' | 'review' | 'sending' | 'uncertain'
+  >('choose')
+  const [booking, setBooking] = useState<Booking | null>(null)
+  const [error, setError] = useState('')
+
   const [count, setCount] = useState(1)
-  if (!trip.available_capacity)
+  useEffect(() => {
+    // Another traveller may have taken some of the remaining places.
+    setCount((previous) =>
+      Math.max(1, Math.min(previous, trip.available_capacity)),
+    )
+  }, [trip.available_capacity])
+  // Never automatically repeat a reservation POST after an interrupted response.
+  async function confirm() {
+    if (phase !== 'review') return
+    setLocked(true)
+    setPhase('sending')
+    setError('')
+    try {
+      const result = await accountRequest<Booking>('bookings/', 'POST', {
+        trip_id: trip.id,
+        participant_count: count,
+      })
+      setBooking(result)
+    } catch (err) {
+      if (err instanceof ApiError && err.status < 500) {
+        setPhase('choose')
+        setError(err.message)
+      } else {
+        setPhase('uncertain')
+        setError(
+          'The result is unclear. Check My bookings before trying again.',
+        )
+      }
+    } finally {
+      setLocked(false)
+      onChange()
+    }
+  }
+  if (booking)
+    return (
+      <div className="estimate" role="status">
+        <h4>
+          <CircleCheck /> Booking confirmed
+        </h4>
+        <p>
+          Booking #{booking.id} &middot; {booking.participant_count} travelling
+        </p>
+        <strong>{price.format(+booking.total_price)}</strong> &middot; Payment
+        pending
+        <button className="primary" onClick={history}>
+          My bookings
+        </button>
+      </div>
+    )
+  if (!trip.available_capacity && phase !== 'uncertain')
     return <p>All places are booked for this departure.</p>
-  // Preview only. The booking API always checks the real price and capacity.
   const paise = Math.round(Number(trip.price_per_person) * 100)
   return (
     <div className="estimate">
@@ -140,7 +209,7 @@ function GroupEstimate({ trip }: { trip: Trip }) {
         <b>Travellers</b>
         <div className="stepper">
           <button
-            disabled={count <= 1}
+            disabled={phase !== 'choose' || count <= 1}
             aria-label="Remove traveller"
             onClick={() => setCount(count - 1)}
           >
@@ -148,7 +217,7 @@ function GroupEstimate({ trip }: { trip: Trip }) {
           </button>
           <b>{count}</b>
           <button
-            disabled={count >= trip.available_capacity}
+            disabled={phase !== 'choose' || count >= trip.available_capacity}
             aria-label="Add traveller"
             onClick={() => setCount(count + 1)}
           >
@@ -164,6 +233,49 @@ function GroupEstimate({ trip }: { trip: Trip }) {
           {price.format((paise * count) / 100)}
         </output>
       </div>
+      {error && <p role="alert">{error}</p>}
+      {!profile ? (
+        <button className="primary" onClick={signIn}>
+          Sign in to book
+        </button>
+      ) : profile.role === 'admin' ? (
+        <small>Use a traveller account to book.</small>
+      ) : phase === 'uncertain' ? (
+        <button className="primary" onClick={history}>
+          My bookings
+        </button>
+      ) : phase === 'choose' ? (
+        <button
+          className="primary"
+          onClick={() => {
+            setError('')
+            setPhase('review')
+          }}
+        >
+          Book trip
+        </button>
+      ) : (
+        <>
+          <p>
+            Confirm for {count} {count === 1 ? 'person' : 'people'}? No payment
+            is collected online.
+          </p>
+          <button
+            className="primary"
+            disabled={phase === 'sending'}
+            onClick={confirm}
+          >
+            {phase === 'sending' ? 'Booking...' : 'Confirm booking'}
+          </button>
+          <button
+            className="back"
+            disabled={phase === 'sending'}
+            onClick={() => setPhase('choose')}
+          >
+            Change group size
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -184,6 +296,10 @@ function App() {
       /* Theme still works without storage. */
     }
   }, [night])
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const account = useRef<HTMLDialogElement>(null)
+  const [bookings, showBookings] = useState(false)
+  const [locked, setLocked] = useState(false)
   const [saved, setSaved] = useState(savedIds)
   const [onlySaved, setOnlySaved] = useState(false)
   const [selected, select] = useState<Trip | null>(null)
@@ -202,7 +318,14 @@ function App() {
     setData(null)
     loadTrips(query + '&page=' + page, ids, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setData(result)
+        if (controller.signal.aborted) return
+        setData(result)
+        // Keep the open dialog in sync with the refreshed trip card.
+        select((current) =>
+          current
+            ? (result.results.find((t) => t.id === current.id) ?? current)
+            : null,
+        )
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true)
@@ -222,6 +345,7 @@ function App() {
     }
   }
   function reset() {
+    showBookings(false)
     form.current?.reset()
     setQuery('')
     setPage(1)
@@ -236,12 +360,16 @@ function App() {
             <MountainSnow size={33} strokeWidth={2.6} />
             TRAVIO
           </button>
-          <button className={!onlySaved ? 'active' : ''} onClick={reset}>
+          <button
+            className={!onlySaved && !bookings ? 'active' : ''}
+            onClick={reset}
+          >
             Explore
           </button>
           <button
             className={onlySaved ? 'active' : ''}
             onClick={() => {
+              showBookings(false)
               setOnlySaved(true)
               setPage(1)
             }}
@@ -249,6 +377,19 @@ function App() {
             <Heart size={18} />
             Saved{saved.length ? ' (' + saved.length + ')' : ''}
           </button>
+          {profile && profile.role !== 'admin' && (
+            <button
+              className={'bookingNav ' + (bookings ? 'active' : '')}
+              aria-label="My bookings"
+              onClick={() => {
+                setOnlySaved(false)
+                showBookings(true)
+              }}
+            >
+              <Ticket size={19} />
+              <span>My bookings</span>
+            </button>
+          )}
           <span className="city">
             <MapPin size={17} />
             Bengaluru, IN
@@ -260,10 +401,24 @@ function App() {
           >
             {night ? <Sun size={20} /> : <Moon size={19} />}
           </button>
-          <Account />
+          <Account
+            profile={profile}
+            dialog={account}
+            setProfile={(value) => {
+              setProfile(value)
+              if (!value) showBookings(false)
+            }}
+          />
         </nav>
       </header>
-      <main>
+      {bookings && profile && (
+        <MyBookings
+          key={profile.id}
+          explore={reset}
+          changed={() => refresh((x) => x + 1)}
+        />
+      )}
+      <main hidden={bookings}>
         <section className="hero">
           <Landscape night={night} />
           <div className="wrap intro">
@@ -434,10 +589,13 @@ function App() {
       </main>
       <dialog
         ref={modal}
+        onCancel={(e) => {
+          if (locked) e.preventDefault()
+        }}
         onClose={() => select(null)}
         aria-label="Trip details"
         onClick={(e) => {
-          if (e.target === e.currentTarget) modal.current?.close()
+          if (!locked && e.target === e.currentTarget) modal.current?.close()
         }}
       >
         {selected && (
@@ -450,6 +608,7 @@ function App() {
               <button
                 className="close"
                 aria-label="Close"
+                disabled={locked}
                 onClick={() => modal.current?.close()}
               >
                 <X />
@@ -462,8 +621,20 @@ function App() {
                 <CalendarCheck size={19} /> Itinerary
               </h4>
               <p>{selected.itinerary}</p>
-              <GroupEstimate key={selected.id} trip={selected} />
-              <button className="primary" onClick={() => toggle(selected.id)}>
+              <GroupEstimate
+                key={selected.id}
+                trip={selected}
+                profile={profile}
+                setLocked={setLocked}
+                signIn={() => account.current?.showModal()}
+                history={() => {
+                  modal.current?.close()
+                  setOnlySaved(false)
+                  showBookings(true)
+                }}
+                onChange={() => refresh((x) => x + 1)}
+              />
+              <button className="back" onClick={() => toggle(selected.id)}>
                 <Heart size={18} />
                 {saved.includes(selected.id)
                   ? 'Remove from saved'

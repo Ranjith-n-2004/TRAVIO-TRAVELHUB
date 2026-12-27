@@ -57,3 +57,40 @@ export async function loadProfile(
     throw new Error('Profile unavailable. Try again or sign in again.')
   return response.json()
 }
+
+// Reuse the signed-in browser session. Only send the token to our own API.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+export async function accountRequest<T>(
+  path: string,
+  method = 'GET',
+  body?: object,
+): Promise<T> {
+  const current = auth?.currentUser
+  if (!current) throw new ApiError('Please sign in again.', 401)
+  const token = await current.getIdToken()
+  const response = await fetch('/api/' + path, {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const result = await response.json()
+  if (current !== auth?.currentUser)
+    throw new ApiError('Your session changed. Please refresh.', 401)
+  if (!response.ok) {
+    const message = result.detail || Object.values(result).flat().join(' ')
+    throw new ApiError(message || 'Request failed.', response.status)
+  }
+  return result
+}

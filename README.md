@@ -22,7 +22,11 @@ outside the first release.
 The React discovery page loads public trips from Django and supports search,
 departure date, maximum price, itinerary details and device-local favourites.
 The browser supports email registration, verification, sign-in and profile viewing.
-Bookings are currently available through backend commands.
+Use **Profile** to edit your name and phone. Open **View trip** to choose a group
+size, select **Book trip**, then **Confirm booking**. The confirmation writes
+a reservation to MySQL. Payment remains pending. Open **My bookings** (the
+ticket icon on mobile) to review reservations or cancel a whole group before
+departure. After a network interruption, check history before submitting again.
 The trip card uses an illustrative [Munnar landscape by ABHIRAM PH](https://unsplash.com/photos/Z_S1ZdDWxrc)
 until trip-specific photos are available.
 

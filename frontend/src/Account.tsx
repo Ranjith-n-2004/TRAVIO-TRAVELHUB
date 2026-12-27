@@ -1,3 +1,5 @@
+import type { RefObject } from 'react'
+import { accountRequest } from './firebase'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -54,11 +56,16 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : 'Please try again.'
 }
 
-export function Account() {
+type AccountProps = {
+  profile: Profile | null
+  setProfile: (profile: Profile | null) => void
+  dialog: RefObject<HTMLDialogElement | null>
+}
+export function Account({ profile, setProfile, dialog }: AccountProps) {
   const auth = firebaseAuth
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [editing, setEditing] = useState(false)
   const [stage, setStage] = useState<Stage>('login')
-  const [profile, setProfile] = useState<Profile | null>(null)
+
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [visible, showPassword] = useState(false)
@@ -68,6 +75,7 @@ export function Account() {
   // Ignore an old request if the visitor signs out or switches accounts.
   async function identify(current: User | null, create = false) {
     const request = ++version.current
+    setEditing(false)
     setUser(current)
     setProfile(null)
     setNotice('')
@@ -127,6 +135,8 @@ export function Account() {
           ref={dialog}
           aria-labelledby="account-heading"
           onClose={() => {
+            setEditing(false)
+            setNotice('')
             dialog.current?.querySelector('form')?.reset()
             showPassword(false)
             if (!auth?.currentUser) {
@@ -295,12 +305,88 @@ export function Account() {
                   <b>{profile.role}</b>
                   <span>{profile.account_status}</span>
                 </div>
-                <button
-                  className="primary"
-                  onClick={() => dialog.current?.close()}
-                >
-                  Explore trips
-                </button>
+                {editing ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const form = new FormData(e.currentTarget)
+                      const name = String(form.get('name')).trim()
+                      const phone = String(form.get('phone')).trim()
+                      // PATCH only changed fields. Empty phone removes the saved number.
+                      const changes: Partial<Pick<Profile, 'name' | 'phone'>> =
+                        {}
+                      if (name !== profile.name) changes.name = name
+                      if (phone !== profile.phone) changes.phone = phone
+                      if (!Object.keys(changes).length) {
+                        setEditing(false)
+                        return
+                      }
+                      void run(async () => {
+                        const updated = await accountRequest<Profile>(
+                          'auth/me/',
+                          'PATCH',
+                          changes,
+                        )
+                        setProfile(updated)
+                        setEditing(false)
+                        setNotice('Profile saved.')
+                      })
+                    }}
+                  >
+                    <label>
+                      Full name
+                      <input
+                        name="name"
+                        autoComplete="name"
+                        maxLength={150}
+                        defaultValue={profile.name}
+                      />
+                    </label>
+                    <label>
+                      Phone number
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        maxLength={32}
+                        defaultValue={profile.phone}
+                      />
+                    </label>
+                    <button className="primary" disabled={busy}>
+                      {busy ? 'Saving...' : 'Save changes'}
+                    </button>
+                    <button
+                      type="button"
+                      className="switch"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditing(false)
+                        setNotice('')
+                      }}
+                    >
+                      Discard changes
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    {profile.phone && <p>{profile.phone}</p>}
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        setNotice('')
+                        setEditing(true)
+                      }}
+                    >
+                      Edit profile
+                    </button>
+                    <button
+                      className="switch"
+                      onClick={() => dialog.current?.close()}
+                    >
+                      Continue exploring
+                    </button>
+                  </>
+                )}
               </>
             )}
             {stage === 'retry' && user && (

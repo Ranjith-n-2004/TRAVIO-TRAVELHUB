@@ -1,0 +1,124 @@
+.back {
+  display: flex;
+  margin: 16px auto 0;
+  color: var(--teal);
+  font-size: 14px;
+  min-height: 28px;
+}
+.estimate p {
+  font-size: 14px;
+}
+.reservations {
+  padding: 54px 0;
+}
+.reservations .sectionTitle {
+  margin: 12px 0 24px;
+}
+.reservations .sectionTitle button {
+  color: var(--teal);
+}
+.reservations [role='status']:not(:empty) {
+  margin-bottom: 20px;
+  color: var(--teal);
+}
+article.ticket {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 28px;
+  gap: 24px;
+  align-items: center;
+}
+.ticket .tags b {
+  text-transform: capitalize;
+}
+.ticket .tags .void {
+  background: #ddd8ca66;
+  color: inherit;
+}
+.ticketCost {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  padding-left: 30px;
+  border-left: 1px dashed var(--line);
+}
+.ticketCost button,
+.confirmCancel button:last-child {
+  color: #b43b23;
+  margin-top: 14px;
+  font-size: 14px;
+}
+[data-theme='night'] :is(.ticketCost button, .confirmCancel button:last-child) {
+  color: #ffb395;
+}
+.confirmCancel {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  flex-wrap: wrap;
+}
+.confirmCancel p {
+  margin-right: auto;
+}
+.confirmCancel button:last-child {
+  margin-top: 0;
+}
+@media (max-width: 1050px) {
+  nav:has(.bookingNav) .city {
+    display: none;
+  }
+  nav:has(.bookingNav) .brand {
+    margin-right: auto;
+  }
+}
+@media (max-width: 740px) {
+  nav .bookingNav span {
+    display: none;
+  }
+  nav:has(.bookingNav) {
+    gap: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .reservations {
+    padding: 32px 0;
+  }
+  .reservations .sectionTitle button {
+    font-size: 13px;
+  }
+  article.ticket {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px;
+  }
+  .ticketCost {
+    align-items: flex-start;
+    border-left: 0;
+    border-top: 1px dashed var(--line);
+    padding: 12px 0 0;
+  }
+  .confirmCancel {
+    gap: 12px;
+    font-size: 14px;
+  }
+  .confirmCancel p {
+    width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  nav:has(.bookingNav) {
+    gap: 7px;
+  }
+  nav:has(.bookingNav) button.bookingNav svg {
+    display: block;
+  }
+  nav:has(.bookingNav) .brand svg {
+    display: none;
+  }
+  nav:has(.bookingNav) .brand {
+    font-size: 15px;
+  }
+}

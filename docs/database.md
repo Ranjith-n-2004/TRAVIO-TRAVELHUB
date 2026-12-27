@@ -58,6 +58,11 @@ manage trips. Django admin site access is a separate staff permission.
 - Each `reviewed_by_id` points to the administrator who decided the review.
   Reviewer and review time stay empty until a decision. Keep rejected
   applications so a later application preserves the earlier decision.
+- Each applicant can have one pending or approved application at a time.
+  MySQL calculates `active_slot` as 1 for either state and NULL for rejected
+  rows. The unique index on applicant and slot prevents duplicate submissions
+  while allowing reapplication after rejection. Applicants cannot review
+  themselves. Only the future admin approval workflow will grant a role.
 - One trip represents one dated departure on any day of the week. A second
   departure gets its own row. Store times in UTC and display them in local time.
 - Use positive integers for capacity and participant count. Require return

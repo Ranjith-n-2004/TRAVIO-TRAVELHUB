@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     # Django REST Framework uses the app name rest_framework inside Django.
     'rest_framework',
     'accounts',
+    'operators',
 ]
 
 # All Django relationships to users should use our Firebase-linked profile.

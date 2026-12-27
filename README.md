@@ -124,7 +124,7 @@ asks for confirmation before saving. Press Enter at either field to keep it.
 
 ### Apply to become an operator
 
-An active traveller can send `POST /api/operators/apply/` with the same
+Only an active account registered with `signup_type=operator` and awaiting approval can send `POST /api/operators/apply/` with the same
 Firebase Bearer token and a JSON body like this.
 
 ```json
@@ -302,8 +302,8 @@ The template enables debug mode for local development only.
 
 ## Operator dashboard
 
-Open **Profile > Operator dashboard** to apply, refresh a pending review or correct a rejected application. Rejection leaves the traveller account active.
+Choose **Traveller** or **Operator** when creating an account. Traveller signups can browse and book trips. Operator signups verify their email, continue to agency details and apply for review. Open **Profile > Operator application** to check progress or correct a rejected application. The API defaults to traveller when `signup_type` is omitted. Registration retries preserve the original choice. Rejection leaves the traveller account active.
 
-Approved operators can add and edit trips in India time. Saving a trip sends it for review. Capacity counts travellers without assigning seats. **Customer bookings** manages reservations on your trips. Cancelling a booking affects one group. Cancelling a trip cancels all its confirmed groups.
+Approved operators land on **My trips**. Choose **Post trip** to submit a departure in India time. **Refresh** updates confirmed groups, booked travellers and remaining capacity. **View bookings** shows the lead customer for each group on that departure, including cancellation history. Individual group members are not recorded. Saving a trip sends it for review. Capacity counts travellers without assigning seats. **Customer bookings** manages reservations on your trips. Cancelling a booking affects one group. Cancelling a trip cancels all its confirmed groups.
 
 Run the isolated workflow tests with `python backend/manage.py test operators.integration trips.integration bookings.integration --settings=config.test_settings`.

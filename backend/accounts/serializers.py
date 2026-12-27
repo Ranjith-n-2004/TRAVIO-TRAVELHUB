@@ -8,8 +8,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     # The owner can see these fields, but only name and phone are editable.
     class Meta:
         model = User
-        fields = ("id", "name", "phone", "email", "role", "account_status")
-        read_only_fields = ("id", "email", "role", "account_status")
+        fields = ("id", "name", "phone", "email", "role", "account_status", "operator_signup")
+        read_only_fields = ("id", "email", "role", "account_status", "operator_signup")
         extra_kwargs = {"name": {"allow_blank": False}}
 
     def validate(self, attrs):

@@ -41,6 +41,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField()
     name = models.CharField(max_length=150, blank=True)
     phone = models.CharField(max_length=32, blank=True)
+    # Signup intent only controls who may apply. Approval still sets the role.
+    operator_signup = models.BooleanField(default=False, editable=False)
     role = models.CharField(max_length=16, choices=Role, default=Role.TRAVELLER)
     account_status = models.CharField(max_length=16, choices=Status, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)

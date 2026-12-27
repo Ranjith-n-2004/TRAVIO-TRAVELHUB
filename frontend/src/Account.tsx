@@ -3,6 +3,8 @@ import { accountRequest } from './firebase'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
+  BriefcaseBusiness,
+  Backpack,
   CircleUserRound,
   Eye,
   EyeOff,
@@ -19,8 +21,54 @@ import {
   type User,
 } from 'firebase/auth'
 import { FirebaseError } from 'firebase/app'
-import { auth as firebaseAuth, loadProfile, type Profile } from './firebase'
+import {
+  auth as firebaseAuth,
+  loadProfile,
+  type Profile,
+  type SignupType,
+} from './firebase'
 import './account.css'
+
+function SignupChoice({
+  value,
+  choose,
+  disabled,
+}: {
+  value: SignupType | null
+  choose: (value: SignupType) => void
+  disabled: boolean
+}) {
+  return (
+    <fieldset className="signupChoice" disabled={disabled}>
+      <legend>Choose an account type</legend>
+      {(['traveller', 'operator'] as const).map((kind) => (
+        <label key={kind}>
+          <input
+            type="radio"
+            required
+            name="signup_type"
+            checked={value === kind}
+            onChange={() => choose(kind)}
+            value={kind}
+          />
+          {kind === 'traveller' ? (
+            <Backpack size={22} />
+          ) : (
+            <BriefcaseBusiness size={22} />
+          )}
+          <span>
+            {kind === 'traveller' ? 'Traveller' : 'Operator'}
+            <small>
+              {kind === 'traveller'
+                ? 'Explore and book trips'
+                : 'List trips after admin approval'}
+            </small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
 
 type Stage =
   'login' | 'signup' | 'verify' | 'loading' | 'setup' | 'profile' | 'retry'
@@ -77,6 +125,7 @@ export function Account({
   const [visible, showPassword] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const version = useRef(0)
+  const [choice, choose] = useState<SignupType | null>(null)
 
   // Ignore an old request if the visitor signs out or switches accounts.
   async function identify(current: User | null, create = false) {
@@ -86,13 +135,33 @@ export function Account({
     setProfile(null)
     setNotice('')
     showPassword(false)
-    if (!current) return setStage('login')
+    if (!current) {
+      choose(null)
+      return setStage('login')
+    }
     if (!current.emailVerified) return setStage('verify')
     setStage('loading')
     try {
-      const result = await loadProfile(current, create)
-      if (request !== version.current) return
+      const result = await loadProfile(
+        current,
+        create && choice ? choice : undefined,
+      )
+      if (request !== version.current || auth?.currentUser !== current) return
       setProfile(result)
+      // Resume the correct signup after verification, even after a page reload.
+      const key = 'travio.signup.' + current.uid
+      if (!result) {
+        const saved = sessionStorage.getItem(key)
+        choose(saved === 'operator' || saved === 'traveller' ? saved : null)
+      } else {
+        sessionStorage.removeItem(key)
+        choose(null)
+        if (
+          result.role === 'operator' ||
+          (result.role === 'traveller' && result.operator_signup)
+        )
+          dialog.current?.close()
+      }
       setStage(result ? 'profile' : 'setup')
     } catch (error) {
       if (request === version.current) {
@@ -176,7 +245,7 @@ export function Account({
                 <p>
                   {stage === 'login'
                     ? 'Sign in to access your TRAVIO profile.'
-                    : 'Verify your email to set up a traveller profile.'}
+                    : 'Verify your email to finish setting up your account.'}
                 </p>
                 <form
                   key={stage}
@@ -194,11 +263,24 @@ export function Account({
                           email,
                           password,
                         )
+                        // Keep the choice scoped to this Firebase identity until registration.
+                        if (choice)
+                          sessionStorage.setItem(
+                            'travio.signup.' + result.user.uid,
+                            choice,
+                          )
                         await send(result.user)
                       }
                     })
                   }}
                 >
+                  {stage === 'signup' && (
+                    <SignupChoice
+                      value={choice}
+                      choose={choose}
+                      disabled={busy}
+                    />
+                  )}
                   <label>
                     Email address
                     <input
@@ -251,6 +333,7 @@ export function Account({
                   onClick={() => {
                     setNotice('')
                     showPassword(false)
+                    choose(null)
                     setStage(stage === 'login' ? 'signup' : 'login')
                   }}
                 >
@@ -276,7 +359,7 @@ export function Account({
                           'Your email is still unverified. Open the link and try again.',
                         )
                       await user.getIdToken(true)
-                      await identify(user)
+                      if (auth?.currentUser === user) await identify(user)
                     })
                   }
                 >
@@ -293,13 +376,30 @@ export function Account({
             )}
             {user && stage === 'setup' && (
               <>
-                <p>Use {user.email} for your traveller profile?</p>
+                <p>{user.email}</p>
+                {choice ? (
+                  <p>
+                    {choice === 'operator'
+                      ? 'Next, submit your agency details for admin review.'
+                      : 'Create your traveller profile to explore and book trips.'}
+                  </p>
+                ) : (
+                  <SignupChoice
+                    value={choice}
+                    choose={choose}
+                    disabled={busy}
+                  />
+                )}
                 <button
-                  disabled={busy}
+                  disabled={busy || !choice}
                   className="primary"
                   onClick={() => run(() => identify(user, true))}
                 >
-                  Create traveller profile
+                  {choice === 'operator'
+                    ? 'Continue to agency details'
+                    : choice
+                      ? 'Create traveller profile'
+                      : 'Continue'}
                 </button>
               </>
             )}
@@ -375,7 +475,9 @@ export function Account({
                   </form>
                 ) : (
                   <>
-                    {profile.role !== 'admin' && (
+                    {(profile.role === 'operator' ||
+                      (profile.role === 'traveller' &&
+                        profile.operator_signup)) && (
                       <button
                         className="switch"
                         onClick={() => {
@@ -383,7 +485,9 @@ export function Account({
                           openOperator()
                         }}
                       >
-                        Operator dashboard
+                        {profile.role === 'operator'
+                          ? 'Operator dashboard'
+                          : 'Operator application'}
                       </button>
                     )}
                     {profile.phone && <p>{profile.phone}</p>}
@@ -400,7 +504,9 @@ export function Account({
                       className="switch"
                       onClick={() => dialog.current?.close()}
                     >
-                      Continue exploring
+                      {profile.role === 'operator'
+                        ? 'Close profile'
+                        : 'Continue exploring'}
                     </button>
                   </>
                 )}

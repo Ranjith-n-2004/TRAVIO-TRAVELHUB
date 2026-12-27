@@ -22,7 +22,9 @@ export const auth =
       )
     : null
 
+export type SignupType = 'traveller' | 'operator'
 export type Profile = {
+  operator_signup: boolean
   id: number
   name: string
   email: string
@@ -34,18 +36,19 @@ export type Profile = {
 // Always ask the SDK for a current token. Never pass the password to Django.
 export async function loadProfile(
   user: User,
-  create = false,
+  signup?: SignupType,
 ): Promise<Profile | null> {
   const headers = { Authorization: 'Bearer ' + (await user.getIdToken()) }
-  if (create) {
+  if (signup) {
     const result = await fetch('/api/auth/register/', {
       method: 'POST',
-      headers,
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signup_type: signup }),
     })
     if (!result.ok)
       throw new Error('Could not create your profile. Please try again.')
   }
-  const response = await fetch('/api/auth/me/', { headers })
+  const response = await fetch('/api/auth/me/', { headers, cache: 'no-store' })
   if (response.status === 403) {
     const body = await response.json()
     if (body.code === 'profile_missing') return null

@@ -19,13 +19,22 @@ def register(request):
     except AuthenticationFailed as error:
         return Response({"detail": error.detail}, status=401, headers={"WWW-Authenticate": "Bearer"})
     email = claims["email"]
+    # Existing clients default to traveller. Retries never change an existing account.
+    if not isinstance(request.data, dict):
+        return Response({"detail": "Expected an account type."}, status=400)
+    signup = request.data.get("signup_type", "traveller")
+    if signup not in ("traveller", "operator"):
+        return Response({"detail": "Choose Traveller or Operator."}, status=400)
 
     # Only the verified UID identifies the account. Ignore all client-supplied
     # roles and IDs. The unique UID protects against simultaneous retries.
     user, created = User.objects.get_or_create(
         firebase_uid=claims["uid"],
         # get_or_create skips create_user, so explicitly disable password login.
-        defaults={"email": email, "password": make_password(None)},
+        defaults={
+            "email": email, "password": make_password(None),
+            "operator_signup": signup == "operator",
+        },
     )
     if not user.is_active:
         return Response({"detail": "Account is not active."}, status=403)

@@ -359,46 +359,59 @@ function App() {
     <>
       <header>
         <nav className="wrap">
-          <button className="brand" onClick={reset}>
+          <button
+            className="brand"
+            onClick={operatorMode ? () => window.scrollTo(0, 0) : reset}
+          >
             <MountainSnow size={33} strokeWidth={2.6} />
             TRAVIO
           </button>
-          <button
-            className={!onlySaved && !bookings && !operatorMode ? 'active' : ''}
-            onClick={reset}
-          >
-            Explore
-          </button>
-          <button
-            className={onlySaved ? 'active' : ''}
-            onClick={() => {
-              showBookings(false)
-              setOperatorMode(false)
-              setOnlySaved(true)
-              setPage(1)
-            }}
-          >
-            <Heart size={18} />
-            Saved{saved.length ? ' (' + saved.length + ')' : ''}
-          </button>
-          {profile && profile.role !== 'admin' && (
-            <button
-              className={'bookingNav ' + (bookings ? 'active' : '')}
-              aria-label="My bookings"
-              onClick={() => {
-                setOnlySaved(false)
-                showBookings(true)
-                setOperatorMode(false)
-              }}
-            >
-              <Ticket size={19} />
-              <span>My bookings</span>
+          {operatorMode ? (
+            <button className="travellerSwitch" onClick={reset}>
+              Traveller view
             </button>
+          ) : (
+            <>
+              <button
+                className={
+                  !onlySaved && !bookings && !operatorMode ? 'active' : ''
+                }
+                onClick={reset}
+              >
+                Explore
+              </button>
+              <button
+                className={onlySaved ? 'active' : ''}
+                onClick={() => {
+                  showBookings(false)
+                  setOperatorMode(false)
+                  setOnlySaved(true)
+                  setPage(1)
+                }}
+              >
+                <Heart size={18} />
+                Saved{saved.length ? ' (' + saved.length + ')' : ''}
+              </button>
+              {profile && profile.role !== 'admin' && (
+                <button
+                  className={'bookingNav ' + (bookings ? 'active' : '')}
+                  aria-label="My bookings"
+                  onClick={() => {
+                    setOnlySaved(false)
+                    showBookings(true)
+                    setOperatorMode(false)
+                  }}
+                >
+                  <Ticket size={19} />
+                  <span>My bookings</span>
+                </button>
+              )}
+              <span className="city">
+                <MapPin size={17} />
+                Bengaluru, IN
+              </span>
+            </>
           )}
-          <span className="city">
-            <MapPin size={17} />
-            Bengaluru, IN
-          </span>
           <button
             className="themeSwitch"
             aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
@@ -417,6 +430,18 @@ function App() {
             dialog={account}
             setProfile={(value) => {
               setProfile(value)
+              // Approved operators land on their own departures when signing in.
+              // Reset the previous account's screen before showing a different profile.
+              if (value && value.id !== profile?.id) {
+                showBookings(false)
+                setOnlySaved(false)
+                select(null)
+                modal.current?.close()
+                setOperatorMode(
+                  value.role === 'operator' ||
+                    (value.role === 'traveller' && value.operator_signup),
+                )
+              }
               if (!value) {
                 showBookings(false)
                 setOperatorMode(false)

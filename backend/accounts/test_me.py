@@ -26,7 +26,7 @@ class ProfileTests(SimpleTestCase):
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(response.json(), {
             "id": 7, "name": "Maya", "phone": "", "email": "user@example.com",
-            "role": "traveller", "account_status": "active",
+            "role": "traveller", "account_status": "active", "operator_signup": False,
         })
 
     def test_missing_or_malformed_header(self):
@@ -90,7 +90,7 @@ class ProfileTests(SimpleTestCase):
     def test_reject_protected_fields_and_invalid_edits_without_saving(self):
         user = self.lookup.return_value = User(pk=7, name="Maya")
         with patch.object(user, "save") as save:
-            for key in ("role", "id", "account_status", "email", "firebase_uid", "is_staff"):
+            for key in ("role", "operator_signup", "id", "account_status", "email", "firebase_uid", "is_staff"):
                 with self.subTest(key=key):
                     self.assertEqual(self.edit({"name": "Changed", key: "x"}).status_code, 400)
             for data in ({}, {"name": " "}, {"phone": "123abc"}, {"name": "a" * 151}):

@@ -12,7 +12,7 @@ class ApplyTests(SimpleTestCase):
     def setUp(self):
         verify = self.enterContext(patch("accounts.authentication.verify_firebase_token"))
         verify.return_value = {"uid": "owner", "email": "test@example.com", "email_verified": True}
-        self.user = User(pk=7)
+        self.user = User(pk=7, operator_signup=True)
         self.enterContext(patch.object(User.objects, "get", return_value=self.user))
         self.active = self.enterContext(patch.object(OperatorApplication.objects, "filter"))
         self.submit = self.active.return_value.get_or_create
@@ -35,6 +35,11 @@ class ApplyTests(SimpleTestCase):
             applicant=self.user, defaults=self.data | {"contact_number": "+919876543210"},
         )
         self.assertEqual(self.user.role, User.Role.TRAVELLER)
+
+    def test_traveller_signup_cannot_apply(self):
+        self.user.operator_signup = False
+        self.assertEqual(self.post().status_code, 403)
+        self.active.assert_not_called()
 
     def test_duplicate_returns_conflict(self):
         self.submit.return_value = (OperatorApplication(pk=8), False)

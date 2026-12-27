@@ -11,6 +11,7 @@ import './bookings.css'
 
 export type Booking = {
   id: number
+  created_at?: string
   traveller_name?: string
   traveller_phone?: string
   trip_id: number
@@ -39,10 +40,22 @@ const date = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 })
 
-type Props = { operator?: boolean; explore: () => void; changed: () => void }
+type Props = {
+  departure?: { id: number; title: string; departure_at: string } | null
+  operator?: boolean
+  explore: () => void
+  changed: () => void
+}
 
-export function MyBookings({ explore, changed, operator = false }: Props) {
+export function MyBookings({
+  explore,
+  changed,
+  departure,
+  operator = false,
+}: Props) {
   const endpoint = operator ? 'operators/bookings/' : 'bookings/'
+  // Filter on the server so every page belongs to the selected departure.
+  const filter = operator && departure ? '&trip_id=' + departure.id : ''
   const [page, setPage] = useState(1)
   const [data, setData] = useState<HistoryPage | null>(null)
   const [error, setError] = useState('')
@@ -57,7 +70,7 @@ export function MyBookings({ explore, changed, operator = false }: Props) {
     setData(null)
     setError('')
     ask(null)
-    accountRequest<HistoryPage>(endpoint + '?page=' + page)
+    accountRequest<HistoryPage>(endpoint + '?page=' + page + filter)
       .then((result) => {
         if (active) setData(result)
       })
@@ -67,7 +80,7 @@ export function MyBookings({ explore, changed, operator = false }: Props) {
     return () => {
       active = false
     }
-  }, [page, reload, endpoint])
+  }, [page, reload, endpoint, filter])
 
   async function cancel(id: number) {
     if (busy) return
@@ -105,6 +118,23 @@ export function MyBookings({ explore, changed, operator = false }: Props) {
 
   return (
     <main className="wrap reservations">
+      {operator && (
+        <div className="customerHeader">
+          <button onClick={explore}>
+            <ChevronLeft size={17} /> Back to trips
+          </button>
+          <h2>{departure ? departure.title : 'All customer bookings'}</h2>
+          {departure && (
+            <p>{date.format(new Date(departure.departure_at))} IST</p>
+          )}
+          <div className="opActions">
+            <b>{data && data.count + ' bookings including cancellations'}</b>
+            <button disabled={busy} onClick={() => setReload((x) => x + 1)}>
+              Refresh bookings
+            </button>
+          </div>
+        </div>
+      )}
       {!operator && (
         <>
           <div className="eyebrow">
@@ -145,11 +175,23 @@ export function MyBookings({ explore, changed, operator = false }: Props) {
                   </b>
                   <small>Booking #{item.id}</small>
                 </div>
-                <h3>{item.title}</h3>
+                <h3>
+                  {operator
+                    ? item.traveller_name || 'Name unavailable'
+                    : item.title}
+                </h3>
                 {operator && (
-                  <p>
-                    {item.traveller_name || 'Traveller'} {item.traveller_phone}
-                  </p>
+                  <>
+                    <p>
+                      {item.traveller_phone || 'Phone unavailable'} &middot;{' '}
+                      {item.title}
+                    </p>
+                    {item.created_at && (
+                      <small>
+                        Booked {date.format(new Date(item.created_at))} IST
+                      </small>
+                    )}
+                  </>
                 )}
                 <div className="facts">
                   <span>

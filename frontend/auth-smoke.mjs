@@ -31,7 +31,7 @@ try {
       if (url.includes('securetoken.googleapis.com'))
         return route.fulfill({
           json: {
-            access_token: 'mock-token',
+            access_token: token.idToken,
             refresh_token: 'mock-refresh',
             expires_in: '3600',
           },
@@ -39,6 +39,7 @@ try {
       return route.fulfill({ json: token })
     })
     // Intercept every booking write. Browser tests must never reserve real places.
+    let agency = null
     let profile = { name: 'Demo Traveller', phone: '' }
     let places = 5,
       booking = null,
@@ -103,13 +104,22 @@ try {
       return route.fulfill({ status: 201, json: booking })
     })
     await page.route('**/api/auth/**', (route) => {
-      assert.equal(route.request().headers().authorization, 'Bearer mock-token')
+      assert.equal(
+        route.request().headers().authorization,
+        'Bearer ' + token.idToken,
+      )
       if (route.request().url().endsWith('/register/')) {
         assert(verified)
+        assert.deepEqual(route.request().postDataJSON(), {
+          signup_type: user.localId === 'agency' ? 'operator' : 'traveller',
+        })
         registered = true
         return route.fulfill({
           status: 201,
-          json: { id: 7, role: 'traveller' },
+          json: {
+            id: user.localId === 'mock' ? 7 : user.localId === 'agency' ? 9 : 8,
+            role: 'traveller',
+          },
         })
       }
       if (route.request().method() === 'PATCH') {
@@ -120,10 +130,15 @@ try {
       return registered
         ? route.fulfill({
             json: {
-              id: 7,
+              id:
+                user.localId === 'mock' ? 7 : user.localId === 'agency' ? 9 : 8,
               ...profile,
+              operator_signup: user.localId === 'agency',
               email: user.email,
-              role: 'traveller',
+              role:
+                agency?.approval_status === 'approved'
+                  ? 'operator'
+                  : 'traveller',
               account_status: 'active',
             },
           })
@@ -132,7 +147,10 @@ try {
     await page.goto('http://127.0.0.1:5173')
     await page.getByRole('button', { name: 'Sign in' }).click()
     const box = page.locator('.accountBox')
-    if (!verified) await box.getByText('Create an account').click()
+    if (!verified) {
+      await box.getByText('Create an account').click()
+      await box.getByRole('radio', { name: /Traveller/ }).check()
+    }
     if (process.env.CAPTURE)
       await page.screenshot({ path: process.env.CAPTURE + width + '.png' })
     await box.locator('[name=email]').fill(user.email)
@@ -183,8 +201,7 @@ try {
     await page.getByText('5 places left').waitFor()
 
     // Simulate an admin decision locally. Never modify a live trip or booking.
-    let agency = null,
-      listing = null
+    let listing = null
     const customer = {
       ...booking,
       booking_status: 'confirmed',
@@ -193,7 +210,7 @@ try {
     }
     await page.route('**/api/operators/**', (route) => {
       const req = route.request()
-      assert.equal(req.headers().authorization, 'Bearer mock-token')
+      assert.equal(req.headers().authorization, 'Bearer ' + token.idToken)
       const url = new URL(req.url()).pathname
       if (url.endsWith('/application/'))
         return route.fulfill({
@@ -220,7 +237,15 @@ try {
         const results = url.endsWith('/bookings/')
           ? [customer]
           : listing
-            ? [listing]
+            ? [
+                {
+                  ...listing,
+                  booked_people:
+                    customer.booking_status === 'confirmed' ? 2 : 0,
+                  confirmed_groups:
+                    customer.booking_status === 'confirmed' ? 1 : 0,
+                },
+              ]
             : []
         return route.fulfill({
           json: { count: results.length, results, next: null, previous: null },
@@ -242,14 +267,32 @@ try {
     const click = (name) =>
       page.getByRole('button', { name, exact: true }).click()
     await click('My account')
-    await box.getByText('Operator dashboard').click()
+    assert.equal(await box.getByText('Operator application').count(), 0)
+    await box.getByText('Sign out').click()
+    await box.getByText('Welcome back').waitFor()
+    verified = false
+    registered = false
+    user.localId = 'agency'
+    user.email = 'agency@example.com'
+    user.providerUserInfo[0].email = user.email
+    Object.assign(token, user, { idToken: 'agency-token' })
+    await box.getByText('Create an account').click()
+    await box.getByRole('radio', { name: /Operator/ }).check()
+    await box.locator('[name=email]').fill(user.email)
+    await box.locator('[name=password]').fill('test-only')
+    await box.locator('form .primary').click()
+    await box.getByText(/Verification link sent/).waitFor()
+    verified = true
+    await box.getByText('I verified my email').click()
+    await box.getByText('Continue to agency details').click()
     await page.getByLabel('Agency name').fill('Forest Tours')
     await page.getByLabel('Business details').fill('Walking tours')
     await click('Submit application')
     await page.getByText(/application is under review/).waitFor()
+    assert.equal(await page.getByText('Post trip').count(), 0)
     agency.approval_status = 'approved'
     await click('Refresh status')
-    await click('Add trip')
+    await click('Post trip')
     const fields = {
       ...trip,
       capacity: 12,
@@ -269,18 +312,62 @@ try {
     await page.getByLabel('Trip title').fill('Morning trail')
     await click('Submit for review')
     await page.getByText('Morning trail').waitFor()
-    await click('Customer bookings')
+    await page.getByText('2 / 12').waitFor()
+    const roster = page.waitForRequest((req) =>
+      req.url().includes('/operators/bookings/?page=1&trip_id=22'),
+    )
+    await click('View bookings')
+    await roster
     await page.getByText(/Demo Customer/).waitFor()
     await click('Cancel booking')
     await click('Confirm cancellation')
     await page.getByText('Booking #7 cancelled.').waitFor()
     await click('My trips')
+    await page.getByText('0 / 12').waitFor()
     await click('Cancel trip')
     await click('Confirm trip cancellation')
     await page.getByText('Trip cancelled.').waitFor()
     await page.getByLabel('My account').click()
     await box.getByText('Sign out').click()
     await box.getByText('Welcome back').waitFor()
+    // A returning operator goes directly to trip tracking.
+    await box.locator('[name=email]').fill(user.email)
+    await box.locator('[name=password]').fill('test-only')
+    await box.locator('form .primary').click()
+    await page.getByRole('button', { name: 'Post trip' }).waitFor()
+    assert(!(await box.isVisible()))
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+    // Switch identities in the same tab after using a real operator screen.
+    await click('My account')
+    await box.getByText('Sign out').click()
+    await box.getByText('Welcome back').waitFor()
+    verified = false
+    registered = false
+    agency = null
+    profile = { name: '', phone: '' }
+    user.localId = 'new-traveller'
+    user.email = 'second@example.com'
+    user.providerUserInfo[0].email = user.email
+    Object.assign(token, user, { idToken: 'second-token' })
+    await box.getByText('Create an account').click()
+    await box.getByRole('radio', { name: /Traveller/ }).check()
+    await box.locator('[name=email]').fill(user.email)
+    await box.locator('[name=password]').fill('test-only')
+    await box.locator('form .primary').click()
+    await box.getByText(/Verification link sent/).waitFor()
+    verified = true
+    await box.getByText('I verified my email').click()
+    await box.getByText('Create traveller profile').click()
+    await box.getByText(user.email).waitFor()
+    await box.getByText('traveller', { exact: true }).waitFor()
+    assert.equal(await box.getByText('Operator dashboard').count(), 0)
+    await box.getByText('Continue exploring').click()
+    await page.locator('.hero').waitFor()
+    assert.equal(await page.locator('.operator').count(), 0)
     await page.close()
     console.log('Authentication passed', width)
   }

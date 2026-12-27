@@ -25,6 +25,8 @@ type Listing = Review & {
   departure_at: string
   return_at: string
   price_per_person: string
+  booked_people: number
+  confirmed_groups: number
   capacity: number
 }
 type Listings = {
@@ -70,6 +72,7 @@ export function Operator({ profile, setProfile, changed }: Props) {
     'operators/application/',
   )
   const [customers, setCustomers] = useState(false)
+  const [departure, track] = useState<Listing | null>(null)
   // Refreshing after approval also updates the role shown in the profile.
   useEffect(() => {
     if (data && profile.role !== data.role)
@@ -83,9 +86,15 @@ export function Operator({ profile, setProfile, changed }: Props) {
       <section className="wrap operator">
         <div className="opHeading">
           <div className="eyebrow">
-            <BriefcaseBusiness size={18} /> OPERATOR DASHBOARD
+            <BriefcaseBusiness size={18} />{' '}
+            {approved ? 'OPERATOR DASHBOARD' : 'OPERATOR APPLICATION'}
           </div>
-          <h2>{agency?.agency_name || 'Become a travel operator'}</h2>
+          <h2>
+            {agency?.agency_name ||
+              (profile.role === 'operator'
+                ? 'Trip tracking'
+                : 'Become a travel operator')}
+          </h2>
           {approved && (
             <div className="opTabs">
               <button
@@ -96,7 +105,10 @@ export function Operator({ profile, setProfile, changed }: Props) {
               </button>
               <button
                 aria-pressed={customers}
-                onClick={() => setCustomers(true)}
+                onClick={() => {
+                  track(null)
+                  setCustomers(true)
+                }}
               >
                 Customer bookings
               </button>
@@ -112,12 +124,21 @@ export function Operator({ profile, setProfile, changed }: Props) {
         ) : !approved ? (
           <Apply agency={agency} refresh={reload} phone={profile.phone} />
         ) : !customers ? (
-          <Trips changed={changed} />
+          <Trips
+            changed={changed}
+            view={(t) => {
+              track(t)
+              setCustomers(true)
+              window.scrollTo(0, 0)
+            }}
+          />
         ) : null}
       </section>
       {approved && customers && (
         <MyBookings
+          key={departure?.id ?? 'all'}
           operator
+          departure={departure}
           explore={() => setCustomers(false)}
           changed={changed}
         />
@@ -228,7 +249,13 @@ function indiaTime(value?: string) {
     ? new Date(Date.parse(value) + 330 * 60000).toISOString().slice(0, 19)
     : ''
 }
-function Trips({ changed }: { changed: () => void }) {
+function Trips({
+  changed,
+  view,
+}: {
+  changed: () => void
+  view: (t: Listing) => void
+}) {
   const [page, setPage] = useState(1)
   const { data, error, reload } = useOperatorData<Listings>(
     path + '?page=' + page,
@@ -387,7 +414,7 @@ function Trips({ changed }: { changed: () => void }) {
         </button>
         <button disabled={busy} className="primary" onClick={() => open('new')}>
           <Plus size={17} />
-          Add trip
+          Post trip
         </button>
       </div>
       <div role="status">{notice}</div>
@@ -410,8 +437,33 @@ function Trips({ changed }: { changed: () => void }) {
                 timeStyle: 'short',
               })}{' '}
               IST &middot; {money.format(+t.price_per_person)} per person
-              &middot; Up to {t.capacity} travellers
             </p>
+            <div className="opTracking">
+              <div>
+                <strong>{t.confirmed_groups}</strong> Confirmed bookings
+              </div>
+              <div>
+                <strong>
+                  {t.booked_people} / {t.capacity}
+                </strong>{' '}
+                Travellers booked
+                <progress
+                  aria-label="Booked places"
+                  value={t.booked_people}
+                  max={t.capacity}
+                />
+              </div>
+              <div>
+                <strong>{t.capacity - t.booked_people}</strong> Unfilled places
+              </div>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => view(t)}
+              >
+                View bookings
+              </button>
+            </div>
             {t.rejection_reason && (
               <p>Review feedback &mdash; {t.rejection_reason}</p>
             )}

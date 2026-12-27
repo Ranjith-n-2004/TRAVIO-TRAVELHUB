@@ -19,8 +19,8 @@ from .serializers import AdminApplicationSerializer, OperatorApplicationSerializ
 @permission_classes([IsAuthenticated])
 def apply(request):
     # FirebaseAuthentication already checks that the local account is active.
-    if request.user.role != User.Role.TRAVELLER:
-        return Response({"detail": "Only travellers can apply."}, status=403)
+    if request.user.role != User.Role.TRAVELLER or not request.user.operator_signup:
+        return Response({"detail": "An operator signup is required to apply."}, status=403)
 
     form = OperatorApplicationSerializer(data=request.data)
     form.is_valid(raise_exception=True)

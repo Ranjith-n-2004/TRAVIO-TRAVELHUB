@@ -35,7 +35,8 @@ class BookingFlowTests(TestCase):
 
     def reserve(self, count=2, **values):
         return self.client.post("/api/bookings/", {
-            "trip_id": self.trip.pk, "participant_count": count, **values,
+            "trip_id": self.trip.pk, "participant_count": count,
+            "traveller_name": "Maya", "traveller_phone": "+91 98765-43210", **values,
         }, format="json")
 
     def test_operator_tracking_counts_groups_and_people_separately(self):
@@ -88,6 +89,18 @@ class BookingFlowTests(TestCase):
         self.assertEqual(self.client.get("/api/operators/bookings/").json()["count"], 2)
         self.assertEqual(self.client.post(f"/api/operators/bookings/{pk}/cancel/").status_code, 200)
 
+    def test_contact_is_private_and_independent_of_profile_edits(self):
+        for invalid in ({"traveller_name": "  "}, {"traveller_phone": "abc"}):
+            self.assertEqual(self.reserve(**invalid).status_code, 400)
+        self.assertFalse(Booking.objects.exists())
+        result = self.reserve().json()
+        self.assertEqual(result["traveller_phone"], "+919876543210")
+        User.objects.filter(pk=self.traveller.pk).update(name="Changed", phone="9876500000")
+        self.assertNotIn("traveller_phone", self.client.get(self.public).json())
+        self.client.force_authenticate(self.owner)
+        row = self.client.get("/api/operators/bookings/").json()["results"][0]
+        self.assertEqual((row["traveller_name"], row["traveller_phone"]), ("Maya", "+919876543210"))
+
     def test_invalid_payload_and_authentication(self):
         for count in (0, -1, 1.5):
             self.assertEqual(self.reserve(count).status_code, 400)
@@ -117,7 +130,7 @@ class BookingFlowTests(TestCase):
         identity = {"uid": "buyer", "email": "demo@example.com", "email_verified": True}
         with patch("bookings.management.commands.booking.sign_in", return_value={"idToken": "test"}), \
              patch("accounts.authentication.verify_firebase_token", return_value=identity), \
-             patch("builtins.input", return_value="y"):
+             patch("builtins.input", side_effect=["Maya", "9876543210", "y", "y"]):
             call_command("booking", "reserve", str(self.trip.pk), "2")
             call_command("booking", "history")
             call_command("booking", "cancel", str(Booking.objects.get().pk))

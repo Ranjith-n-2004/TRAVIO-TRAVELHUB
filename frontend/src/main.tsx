@@ -153,6 +153,16 @@ function GroupEstimate({
   const [error, setError] = useState('')
 
   const [count, setCount] = useState(1)
+  // Keep checkout edits separate from the account profile.
+  const [contact, setContact] = useState(profile?.name ?? '')
+  const [phone, setPhone] = useState(profile?.phone ?? '')
+  useEffect(() => {
+    setContact(profile?.name ?? '')
+    setPhone(profile?.phone ?? '')
+    setPhase('choose')
+    setBooking(null)
+    setError('')
+  }, [profile?.id])
   useEffect(() => {
     // Another traveller may have taken some of the remaining places.
     setCount((previous) =>
@@ -162,6 +172,13 @@ function GroupEstimate({
   // Never automatically repeat a reservation POST after an interrupted response.
   async function confirm() {
     if (phase !== 'review') return
+    if (
+      !contact.trim() ||
+      !/^\+?[0-9]{7,15}$/.test(phone.trim().replace(/[ -]/g, ''))
+    ) {
+      setError('Enter a contact name and a phone number with 7 to 15 digits.')
+      return
+    }
     setLocked(true)
     setPhase('sending')
     setError('')
@@ -169,11 +186,13 @@ function GroupEstimate({
       const result = await accountRequest<Booking>('bookings/', 'POST', {
         trip_id: trip.id,
         participant_count: count,
+        traveller_name: contact.trim(),
+        traveller_phone: phone.trim(),
       })
       setBooking(result)
     } catch (err) {
       if (err instanceof ApiError && err.status < 500) {
-        setPhase('choose')
+        setPhase(err.status === 400 ? 'review' : 'choose')
         setError(err.message)
       } else {
         setPhase('uncertain')
@@ -257,7 +276,37 @@ function GroupEstimate({
           Book trip
         </button>
       ) : (
-        <>
+        <form
+          className="groupContact"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void confirm()
+          }}
+        >
+          <label>
+            Group contact name
+            <input
+              required
+              maxLength={150}
+              autoComplete="name"
+              value={contact}
+              disabled={phase === 'sending'}
+              onChange={(e) => setContact(e.target.value)}
+            />
+          </label>
+          <label>
+            Contact phone
+            <input
+              required
+              maxLength={32}
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              disabled={phase === 'sending'}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <p>The trip operator will receive these details for this booking.</p>
           <p>
             Confirm for {count} {count === 1 ? 'person' : 'people'}? No payment
             is collected online.
@@ -265,18 +314,19 @@ function GroupEstimate({
           <button
             className="primary"
             disabled={phase === 'sending'}
-            onClick={confirm}
+            type="submit"
           >
             {phase === 'sending' ? 'Booking...' : 'Confirm booking'}
           </button>
           <button
             className="back"
+            type="button"
             disabled={phase === 'sending'}
             onClick={() => setPhase('choose')}
           >
             Change group size
           </button>
-        </>
+        </form>
       )}
     </div>
   )

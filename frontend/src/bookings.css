@@ -122,3 +122,24 @@ article.ticket {
     font-size: 15px;
   }
 }
+
+.groupContact label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 14px;
+}
+.groupContact input {
+  display: block;
+  background: var(--surface);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.ticket .info {
+  overflow-wrap: anywhere;
+}

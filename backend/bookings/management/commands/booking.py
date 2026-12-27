@@ -33,11 +33,14 @@ class Command(BaseCommand):
             trip = checked(client.get(reverse("public-trip-detail", args=[pk])))
             self.stdout.write(f"{trip['title']!r} | INR {trip['price_per_person']} per person")
             self.stdout.write(f"Places available: {trip['available_capacity']}")
+            name = input("Group contact name: ").strip()
+            phone = input("Group contact phone: ").strip()
             if input(f"Reserve {count} places on trip #{pk}? [y/N] ").strip().lower() != "y":
                 return
             # The backend locks the trip and checks the current price and capacity again.
             rows = [checked(client.post(reverse("booking-list"), {
                 "trip_id": pk, "participant_count": count,
+                "traveller_name": name, "traveller_phone": phone,
             }, content_type="application/json"))]
         elif action == "cancel":
             if input(f"Cancel booking #{pk}? [y/N] ").strip().lower() != "y":

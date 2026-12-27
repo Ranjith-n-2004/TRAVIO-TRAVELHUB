@@ -231,13 +231,15 @@ No online payment is collected.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/api/bookings/` | Reserve with `{"trip_id":1,"participant_count":2}` |
+| POST | `/api/bookings/` | Reserve with `{"trip_id":1,"participant_count":2,"traveller_name":"Maya","traveller_phone":"9876543210"}` |
 | GET | `/api/bookings/` | Personal history |
 | GET | `/api/bookings/{id}/` | One personal booking |
 | POST | `/api/bookings/{id}/cancel/` | Cancel before departure |
 | GET | `/api/operators/bookings/` | Reservations on your trips |
 | GET | `/api/operators/bookings/{id}/` | One reservation on your trip |
 | POST | `/api/operators/bookings/{id}/cancel/` | Cancel a reservation on your trip |
+
+Confirm a contact name and phone number for the group at checkout. These details are shared with the trip operator and stored on the reservation. Editing your profile later leaves the booking unchanged. Older bookings still show the profile contact to the operator.
 
 Lists return 20 bookings per page. Public trips show `available_capacity`.
 A sold-out trip shows zero places. Insufficient capacity returns HTTP 409.

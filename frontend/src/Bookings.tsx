@@ -180,6 +180,12 @@ export function MyBookings({
                     ? item.traveller_name || 'Name unavailable'
                     : item.title}
                 </h3>
+                {!operator && item.traveller_name && (
+                  <p>
+                    Group contact &middot; {item.traveller_name} &middot;{' '}
+                    {item.traveller_phone}
+                  </p>
+                )}
                 {operator && (
                   <>
                     <p>

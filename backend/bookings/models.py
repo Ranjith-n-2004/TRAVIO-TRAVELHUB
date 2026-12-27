@@ -14,6 +14,9 @@ class Booking(models.Model):
     )
     trip = models.ForeignKey("trips.Trip", on_delete=models.PROTECT, related_name="bookings")
     participant_count = models.PositiveIntegerField()
+    # Older bookings have no recorded contact. New ones keep the details confirmed at checkout.
+    traveller_name = models.CharField(max_length=150, blank=True, default="")
+    traveller_phone = models.CharField(max_length=32, blank=True, default="")
     # Preserve the original INR amount when the operator changes future prices.
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     total_price = models.DecimalField(max_digits=20, decimal_places=2)

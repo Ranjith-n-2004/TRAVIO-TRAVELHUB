@@ -20,7 +20,7 @@ def confirmed_count(trip):
 
 
 @transaction.atomic
-def reserve(traveller, trip_id, participant_count):
+def reserve(traveller, trip_id, participant_count, traveller_name, traveller_phone):
     # Lock first. Two customers competing for the last places must take turns.
     trip = get_object_or_404(Trip.objects.select_for_update(), pk=trip_id)
     if trip.approval_status != Trip.Status.APPROVED or not eligible_trips().filter(pk=trip_id).exists():
@@ -32,6 +32,7 @@ def reserve(traveller, trip_id, participant_count):
     # Use the locked price, never a total supplied by the browser.
     return Booking.objects.create(
         traveller=traveller, trip=trip, participant_count=participant_count,
+        traveller_name=traveller_name, traveller_phone=traveller_phone,
         unit_price=trip.price_per_person, total_price=trip.price_per_person * participant_count,
     )
 

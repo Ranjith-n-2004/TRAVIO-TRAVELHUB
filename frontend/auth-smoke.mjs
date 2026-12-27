@@ -84,7 +84,12 @@ try {
         return route.fulfill({ json: booking })
       }
       const body = request.postDataJSON()
-      assert.deepEqual(body, { trip_id: 22, participant_count: 2 })
+      assert.deepEqual(body, {
+        trip_id: 22,
+        participant_count: 2,
+        traveller_name: 'Maya Rao',
+        traveller_phone: '9876543210',
+      })
       if (++writes === 1)
         return route.fulfill({
           status: 409,
@@ -173,6 +178,17 @@ try {
     await page.getByText('View trip').click()
     await page.getByLabel('Add traveller').click()
     await page.getByText('Book trip', { exact: true }).click()
+    const checkout = page.locator('.groupContact')
+    assert.equal(
+      await checkout.getByLabel('Group contact name').inputValue(),
+      'Maya',
+    )
+    await checkout.getByLabel('Group contact name').fill('Maya Rao')
+    await checkout.getByLabel('Contact phone').fill('123')
+    await page.getByText('Confirm booking', { exact: true }).click()
+    await page.getByText(/7 to 15 digits/).waitFor()
+    assert.equal(writes, 0)
+    await checkout.getByLabel('Contact phone').fill('9876543210')
     await page.getByText('Confirm booking', { exact: true }).click()
     await page.getByText('Capacity changed.').waitFor()
     await page.getByText('Book trip', { exact: true }).click()
@@ -181,6 +197,7 @@ try {
     await page.locator('dialog[open]').getByText('3 places left').waitFor()
     await page.locator('dialog[open]').getByText('My bookings').click()
     await page.getByText('Payment pending').waitFor()
+    await page.getByText(/Group contact.*Maya Rao/).waitFor()
     assert.equal(writes, 2)
     assert(
       await page.evaluate(

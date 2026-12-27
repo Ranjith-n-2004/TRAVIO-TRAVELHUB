@@ -12,11 +12,16 @@ import {
   MountainSnow,
   Search,
   Sun,
+  Moon,
+  Plus,
+  Minus,
+  Clock3,
   Users,
   X,
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/dm-sans'
+import { Account } from './Account'
 import { Landscape } from './Landscape'
 import './style.css'
 
@@ -113,7 +118,72 @@ function TripInfo({ trip }: { trip: Trip }) {
   )
 }
 
+// Count local calendar nights, including journeys that cross midnight in India.
+function duration(trip: Trip) {
+  const day = (value: string) =>
+    Math.floor((Date.parse(value) + 330 * 60000) / 86400000)
+  const nights = day(trip.return_at) - day(trip.departure_at)
+  return nights === 0
+    ? 'Day trip'
+    : nights + 1 + ' days · ' + nights + (nights === 1 ? ' night' : ' nights')
+}
+
+function GroupEstimate({ trip }: { trip: Trip }) {
+  const [count, setCount] = useState(1)
+  if (!trip.available_capacity)
+    return <p>All places are booked for this departure.</p>
+  // Preview only. The booking API always checks the real price and capacity.
+  const paise = Math.round(Number(trip.price_per_person) * 100)
+  return (
+    <div className="estimate">
+      <div className="estimateRow">
+        <b>Travellers</b>
+        <div className="stepper">
+          <button
+            disabled={count <= 1}
+            aria-label="Remove traveller"
+            onClick={() => setCount(count - 1)}
+          >
+            <Minus size={16} />
+          </button>
+          <b>{count}</b>
+          <button
+            disabled={count >= trip.available_capacity}
+            aria-label="Add traveller"
+            onClick={() => setCount(count + 1)}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="estimateRow">
+        <small>
+          {price.format(paise / 100)} × {count}
+        </small>
+        <output aria-label="Estimated total">
+          {price.format((paise * count) / 100)}
+        </output>
+      </div>
+    </div>
+  )
+}
+
 function App() {
+  const [night, setNight] = useState(() => {
+    try {
+      return localStorage.getItem('travio.theme') === 'night'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = night ? 'night' : 'day'
+    try {
+      localStorage.setItem('travio.theme', night ? 'night' : 'day')
+    } catch {
+      /* Theme still works without storage. */
+    }
+  }, [night])
   const [saved, setSaved] = useState(savedIds)
   const [onlySaved, setOnlySaved] = useState(false)
   const [selected, select] = useState<Trip | null>(null)
@@ -183,14 +253,23 @@ function App() {
             <MapPin size={17} />
             Bengaluru, IN
           </span>
+          <button
+            className="themeSwitch"
+            aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
+            onClick={() => setNight(!night)}
+          >
+            {night ? <Sun size={20} /> : <Moon size={19} />}
+          </button>
+          <Account />
         </nav>
       </header>
       <main>
         <section className="hero">
-          <Landscape />
+          <Landscape night={night} />
           <div className="wrap intro">
             <div className="eyebrow">
-              <Sun size={18} /> TRIPS FROM BENGALURU
+              {night ? <Moon size={18} /> : <Sun size={18} />} TRIPS FROM
+              BENGALURU
             </div>
             <h1>
               Where to <em>next?</em>
@@ -200,6 +279,7 @@ function App() {
         </section>
         <div className="wrap">
           <form
+            className="searchForm"
             ref={form}
             onSubmit={(e) => {
               e.preventDefault()
@@ -292,6 +372,10 @@ function App() {
               data.results.map((t) => (
                 <article key={t.id}>
                   <div className="photo">
+                    <span className="duration">
+                      <Clock3 size={14} />
+                      {duration(t)}
+                    </span>
                     <button
                       aria-label={'Save ' + t.title}
                       aria-pressed={saved.includes(t.id)}
@@ -350,34 +434,42 @@ function App() {
       </main>
       <dialog
         ref={modal}
+        onClose={() => select(null)}
         aria-label="Trip details"
         onClick={(e) => {
           if (e.target === e.currentTarget) modal.current?.close()
         }}
       >
         {selected && (
-          <div className="details">
-            <button
-              className="close"
-              aria-label="Close"
-              onClick={() => modal.current?.close()}
-            >
-              <X />
-            </button>
-            <TripInfo trip={selected} />
-            <p>{selected.description}</p>
-            <h4>
-              <CalendarCheck size={19} /> Itinerary
-            </h4>
-            <p>{selected.itinerary}</p>
-            <strong>{price.format(+selected.price_per_person)}</strong> per
-            person
-            <button className="primary" onClick={() => toggle(selected.id)}>
-              <Heart size={18} />
-              {saved.includes(selected.id)
-                ? 'Remove from saved'
-                : 'Save this trip'}
-            </button>
+          <div className="detailBody">
+            <div className="panorama">
+              <span className="duration">
+                <Clock3 size={14} />
+                {duration(selected)}
+              </span>
+              <button
+                className="close"
+                aria-label="Close"
+                onClick={() => modal.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <div className="details">
+              <TripInfo trip={selected} />
+              <p>{selected.description}</p>
+              <h4>
+                <CalendarCheck size={19} /> Itinerary
+              </h4>
+              <p>{selected.itinerary}</p>
+              <GroupEstimate key={selected.id} trip={selected} />
+              <button className="primary" onClick={() => toggle(selected.id)}>
+                <Heart size={18} />
+                {saved.includes(selected.id)
+                  ? 'Remove from saved'
+                  : 'Save this trip'}
+              </button>
+            </div>
           </div>
         )}
       </dialog>

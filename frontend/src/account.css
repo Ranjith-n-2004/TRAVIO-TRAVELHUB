@@ -1,0 +1,116 @@
+nav button.accountButton:not(.brand) {
+  border: none;
+  background: var(--accent);
+  color: white;
+  height: 40px;
+  padding: 0 17px;
+  border-radius: 22px;
+  margin-left: -16px;
+  white-space: nowrap;
+}
+nav button.accountButton:hover {
+  background: #074b40;
+}
+.accountBox {
+  width: 435px;
+}
+.accountPanel {
+  padding: 30px;
+  overflow-wrap: anywhere;
+}
+.accountPanel .badge {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  width: 52px;
+  height: 52px;
+  background: #75c8a635;
+  color: var(--teal);
+  margin-bottom: 18px;
+}
+.accountPanel h2 {
+  line-height: 1.15;
+  margin-bottom: 10px;
+}
+.accountPanel label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 18px;
+}
+.accountPanel input {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font-size: 16px;
+  padding: 0 13px;
+  height: 47px;
+  color: inherit;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 48px;
+}
+.password button {
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  width: 42px;
+  height: 42px;
+}
+.accountPanel .primary,
+.accountPanel .switch {
+  width: 100%;
+  margin-top: 20px;
+}
+.accountPanel .switch {
+  color: var(--teal);
+  font-size: 14px;
+}
+.accountPanel [role='status']:not(:empty) {
+  margin-top: 16px;
+  font-size: 14px;
+  padding: 12px;
+  background: #fbb77430;
+  border-radius: 10px;
+}
+.accountPanel .tags {
+  margin-top: 18px;
+  text-transform: capitalize;
+}
+@media (max-width: 850px) {
+  nav button.accountButton:not(.brand) {
+    margin-left: 0;
+  }
+}
+@media (max-width: 620px) {
+  .accountPanel {
+    padding: 22px;
+  }
+  nav button.accountButton:not(.brand) {
+    padding: 0;
+    min-width: 34px;
+    height: 34px;
+  }
+  nav .accountButton span {
+    display: none;
+  }
+  nav button.accountButton:not(.themeSwitch, .brand) svg {
+    display: block;
+  }
+  nav {
+    gap: 9px;
+  }
+}
+@media (max-width: 380px) {
+  nav {
+    gap: 7px;
+  }
+  nav .brand svg {
+    display: none;
+  }
+  nav .brand {
+    font-size: 16px;
+  }
+}

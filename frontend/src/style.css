@@ -8,6 +8,9 @@
   color: #143831;
   background: #fafbf8;
   --teal: #086653;
+  --sky: #fff5dc;
+  --surface: white;
+  --accent: #086653;
   --line: #dee5df;
 }
 .wrap {
@@ -45,7 +48,7 @@ input:focus-visible {
   outline-offset: 3px;
 }
 header {
-  background: white;
+  background: var(--surface);
 }
 nav,
 .city,
@@ -98,7 +101,7 @@ nav button.active {
   height: 352px;
   position: relative;
   overflow: hidden;
-  background: #fff5dc;
+  background: var(--sky);
 }
 .landscape {
   height: 110%;
@@ -143,7 +146,7 @@ h1 em {
   font-size: 18px;
   color: #36534b;
 }
-form {
+.searchForm {
   position: relative;
   margin-top: -54px;
   padding: 22px 24px;
@@ -151,12 +154,12 @@ form {
   grid-template-columns: 1.35fr 1fr 1fr auto;
   align-items: center;
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   box-shadow:
     0 10px 34px #10352612,
     0 1px 5px #18362d0d;
 }
-label {
+.searchForm label {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -165,18 +168,18 @@ label {
   font-size: 14px;
   font-weight: 750;
 }
-label:first-child {
+.searchForm label:first-child {
   padding-left: 5px;
 }
-label + label {
+.searchForm label + label {
   border-left: 1px solid var(--line);
 }
-label svg {
+.searchForm label svg {
   width: 22px;
   color: var(--teal);
   flex: none;
 }
-label span {
+.searchForm label span {
   min-width: 0;
   flex: 1;
 }
@@ -194,7 +197,7 @@ input[type='date'] {
   color: #697c76;
 }
 .primary {
-  background: var(--teal);
+  background: var(--accent);
   color: white;
   padding: 0 24px;
   height: 48px;
@@ -205,7 +208,7 @@ input[type='date'] {
   color: white;
   background: #074b40;
 }
-form .primary {
+.searchForm .primary {
   height: 60px;
   padding: 0 28px;
 }
@@ -225,7 +228,7 @@ footer {
 article,
 .notice,
 dialog {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 20px;
 }
@@ -247,7 +250,7 @@ article {
 }
 .photo button,
 .close {
-  background: white;
+  background: var(--surface);
   float: right;
   border-radius: 50%;
   height: 36px;
@@ -368,14 +371,14 @@ dialog::backdrop {
   .intro p {
     max-width: 360px;
   }
-  form {
+  .searchForm {
     padding: 16px;
   }
-  label {
+  .searchForm label {
     padding: 0 12px;
     gap: 7px;
   }
-  form .primary {
+  .searchForm .primary {
     padding: 0 16px;
   }
   article {
@@ -393,11 +396,11 @@ dialog::backdrop {
   .intro {
     padding-top: 45px;
   }
-  form {
+  .searchForm {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
   }
-  label:nth-child(odd) {
+  .searchForm label:nth-child(odd) {
     border: 0;
     padding-left: 4px;
   }
@@ -463,36 +466,36 @@ dialog::backdrop {
     height: 62%;
     right: -9%;
   }
-  form {
+  .searchForm {
     margin-top: -32px;
     gap: 13px 0;
   }
-  label {
+  .searchForm label {
     font-size: 12px;
     gap: 5px;
     padding: 0 6px;
   }
-  label:first-child {
+  .searchForm label:first-child {
     grid-column: span 2;
     padding-bottom: 9px;
     border-bottom: 1px solid var(--line);
   }
-  label:nth-child(2) {
+  .searchForm label:nth-child(2) {
     border-left: none;
     padding: 0;
   }
-  label:nth-child(3) {
+  .searchForm label:nth-child(3) {
     border-left: 1px solid var(--line);
     padding-left: 12px;
   }
-  label svg {
+  .searchForm label svg {
     width: 17px;
   }
   input {
     font-size: 14px;
     margin-top: 1px;
   }
-  form .primary {
+  .searchForm .primary {
     grid-column: span 2;
     height: 46px;
   }
@@ -541,4 +544,260 @@ dialog::backdrop {
 .cost,
 .details {
   overflow-wrap: anywhere;
+}
+
+/* The two scenes share the same illustration and layout. */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --teal: #83dfc2;
+  --line: #2a494d;
+  --surface: #152e35;
+  --sky: #142b45;
+  --accent: #107564;
+  color: #f1f7f5;
+  background: #0b1e26;
+}
+[data-theme='night']
+  :is(p, small, footer, .intro p, .eyebrow, input[type='date']) {
+  color: #c1d6d6;
+}
+[data-theme='night'] input::placeholder {
+  color: #abc4c5;
+}
+[data-theme='night'] :is(h1 em, .eyebrow svg) {
+  color: #ffc678;
+}
+[data-theme='night'] .terrain {
+  filter: hue-rotate(48deg) brightness(0.54);
+}
+[data-theme='night'] .birds {
+  display: none;
+}
+[data-theme='night'] .tags b {
+  background: #204d47;
+  color: #a4edd5;
+}
+[data-theme='night'] .primary:hover {
+  background: #098472;
+}
+[data-theme='night'] .photo button[aria-pressed='true'] {
+  color: #ff9090;
+}
+nav button.themeSwitch:not(.brand) {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--teal);
+  background: var(--surface);
+}
+nav button.themeSwitch:hover {
+  box-shadow: 0 0 0 4px #67bc9c24;
+}
+h1 em {
+  position: relative;
+}
+h1 em::after {
+  content: '';
+  position: absolute;
+  left: 1%;
+  right: 0;
+  bottom: -7px;
+  height: 9px;
+  transform: rotate(-3deg);
+  border-top: 3px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.67;
+}
+.photo,
+.panorama {
+  position: relative;
+}
+.duration {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 22px;
+  background: #0e2d2bdb;
+  color: white;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 650;
+  backdrop-filter: blur(5px);
+}
+.panorama {
+  height: clamp(110px, 20vh, 175px);
+  background:
+    linear-gradient(transparent 58%, #09282944),
+    url(/hills.jpg) center 58% / cover;
+  padding: 14px;
+}
+dialog {
+  width: 520px;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  backdrop-filter: blur(5px);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.details {
+  padding: 24px;
+}
+.details h4 {
+  margin: 18px 0 6px;
+}
+.details p {
+  margin: 10px 0;
+}
+.estimate {
+  margin-top: 20px;
+  border-radius: 15px;
+  background: #74bba31a;
+  padding: 14px 18px;
+}
+.estimateRow,
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.estimateRow + .estimateRow {
+  margin-top: 10px;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+.stepper button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.stepper b {
+  min-width: 20px;
+  text-align: center;
+}
+output {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--teal);
+}
+@media (max-width: 850px) {
+  nav {
+    gap: 16px;
+  }
+  .brand {
+    margin-right: auto;
+  }
+}
+@media (max-width: 620px) {
+  nav {
+    gap: 12px;
+  }
+  nav button.themeSwitch:not(.brand) {
+    width: 34px;
+    height: 34px;
+  }
+  .details {
+    padding: 18px;
+  }
+  .intro p {
+    max-width: 245px;
+  }
+}
+@media (max-width: 365px) {
+  nav {
+    gap: 9px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  nav button:not(.brand) {
+    font-size: 12px;
+  }
+  nav button:not(.themeSwitch, .brand) svg {
+    display: none;
+  }
+  .cost {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .balloon {
+    animation: float 7s ease-in-out infinite alternate;
+  }
+  .clouds {
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  .van-body {
+    animation: bounce 1.8s ease-in-out infinite alternate;
+  }
+  dialog[open] {
+    animation: appear 0.25s ease-out;
+  }
+  article,
+  .primary,
+  .photo button {
+    transition:
+      box-shadow 0.22s,
+      transform 0.22s,
+      background-color 0.22s;
+  }
+  article:hover {
+    box-shadow: 0 13px 30px #10352614;
+    transform: translateY(-3px);
+  }
+  .photo button:hover {
+    transform: scale(1.1);
+  }
+  .photo button[aria-pressed='true'] svg {
+    animation: pop 0.35s ease;
+  }
+}
+@keyframes float {
+  from {
+    transform: translate(-5px, 3px);
+  }
+  to {
+    transform: translate(7px, -11px);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(34px);
+  }
+}
+@keyframes bounce {
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+/* Keep the balloon inside the frame on tablets. */
+@media (min-width: 621px) and (max-width: 1100px) {
+  .landscape {
+    right: -8%;
+  }
+  .intro p {
+    max-width: 44%;
+  }
 }

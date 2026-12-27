@@ -48,7 +48,9 @@ class ProfileTests(SimpleTestCase):
 
     def test_unregistered_identity(self):
         self.lookup.side_effect = User.DoesNotExist
-        self.assertEqual(self.profile().status_code, 403)
+        response = self.profile()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "profile_missing")
 
     def test_inactive_accounts(self):
         for status in (User.Status.PENDING, User.Status.SUSPENDED):

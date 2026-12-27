@@ -21,11 +21,22 @@ outside the first release.
 
 The React discovery page loads public trips from Django and supports search,
 departure date, maximum price, itinerary details and device-local favourites.
-Sign-in and booking are currently available through backend commands.
+The browser supports email registration, verification, sign-in and profile viewing.
+Bookings are currently available through backend commands.
 The trip card uses an illustrative [Munnar landscape by ABHIRAM PH](https://unsplash.com/photos/Z_S1ZdDWxrc)
 until trip-specific photos are available.
 
 ## Run the frontend locally
+
+For browser authentication, copy `frontend/.env.example` to
+`frontend/.env.local` on a new checkout. Supply the Firebase web project ID
+and web API key. Restart Vite after changing either value. Never put an Admin
+SDK credential, database password or Django secret in a frontend variable.
+
+Use **Sign in** for an existing profile. New users select **Create an account**,
+open the verification link in their email, then return to the same tab and
+select **I verified my email** and **Create traveller profile**. Sign-in
+persists within the tab. Saved trips are stored per browser, across accounts.
 
 Start Django on port 8000 using the Development instructions below.
 In a second PowerShell terminal from the repository root, use Node.js 24.
@@ -64,8 +75,7 @@ See the [database design](docs/database.md) for model fields, roles and booking 
 
 ### Development and deployment plan
 
-Local development uses MySQL. Frontend sign-in and deployment
-are still pending.
+Local development uses MySQL. Cloud deployment is pending.
 
 ### Register a traveller profile
 

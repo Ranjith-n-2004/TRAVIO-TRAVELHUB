@@ -43,7 +43,10 @@ class FirebaseAuthentication(BaseAuthentication):
             # Always read current permissions from MySQL. Only registration creates users.
             user = User.objects.get(firebase_uid=claims["uid"])
         except User.DoesNotExist:
-            raise PermissionDenied("Register your traveller profile first.") from None
+            # A missing profile can be created. A suspended profile must stay blocked.
+            raise PermissionDenied({
+                "code": "profile_missing", "detail": "Register your traveller profile first."
+            }) from None
         if not user.is_active:
             raise PermissionDenied("Account is not active.")
 

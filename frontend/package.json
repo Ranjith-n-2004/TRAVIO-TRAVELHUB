@@ -2,7 +2,7 @@
   "name": "travio-web",
   "version": "1.0.0",
   "scripts": {
-    "test": "node smoke.mjs",
+    "test": "node smoke.mjs && node auth-smoke.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
@@ -11,6 +11,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource-variable/manrope": "^6.0.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

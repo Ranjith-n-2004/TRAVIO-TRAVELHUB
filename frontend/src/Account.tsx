@@ -157,6 +157,7 @@ export function Account({
         sessionStorage.removeItem(key)
         choose(null)
         if (
+          result.role === 'admin' ||
           result.role === 'operator' ||
           (result.role === 'traveller' && result.operator_signup)
         )
@@ -504,7 +505,7 @@ export function Account({
                       className="switch"
                       onClick={() => dialog.current?.close()}
                     >
-                      {profile.role === 'operator'
+                      {profile.role !== 'traveller'
                         ? 'Close profile'
                         : 'Continue exploring'}
                     </button>

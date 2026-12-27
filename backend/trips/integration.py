@@ -44,6 +44,14 @@ class TripFlowTests(TestCase):
         self.assertEqual(self.client.get(self.public).json()["count"], 0)
         self.assertEqual(self.client.get(self.detail).status_code, 404)
 
+    def test_changed_trip_requires_another_review(self):
+        self.client.force_authenticate(self.admin)
+        snapshot = self.client.get(self.review).json()
+        Trip.objects.filter(pk=self.trip.pk).update(capacity=20)
+        result = self.client.post(self.review + "approve/", {"reviewed_trip": snapshot}, format="json")
+        self.assertEqual(result.status_code, 409)
+        self.hidden()
+
     def test_approval_and_duplicate(self):
         self.hidden()
         self.assertEqual(self.approve().status_code, 200)

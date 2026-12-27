@@ -47,6 +47,12 @@ def admin_applications(request):
     applications = OperatorApplication.objects.select_related("applicant").order_by(
         "-created_at", "-id"
     )
+    # Filter before pagination so older pending requests are still visible.
+    if "status" in request.query_params:
+        status = request.query_params["status"]
+        if status not in OperatorApplication.Status.values:
+            return Response({"detail": "Choose pending, approved or rejected."}, status=400)
+        applications = applications.filter(approval_status=status)
     # Return one page at a time so the list stays manageable as more agencies apply.
     pagination = PageNumberPagination()
     pagination.page_size = 20

@@ -51,6 +51,12 @@ class AdminTrips(ReadOnlyModelViewSet):
             return Response({"detail": "You cannot review your own trip."}, status=403)
         if trip.approval_status != Trip.Status.PENDING:
             return Response({"detail": "Trip already reviewed."}, status=409)
+        # The operator may have edited this departure while the admin was reading.
+        # Compare the visible details under the same lock as the decision.
+        body = self.request.data
+        if isinstance(body, dict) and "reviewed_trip" in body:
+            if body["reviewed_trip"] != self.get_serializer(trip).data:
+                return Response({"detail": "Trip changed. Refresh and review it again."}, status=409)
         if decision == Trip.Status.APPROVED and not eligible_trips().filter(pk=pk).exists():
             return Response({"detail": "Check departure and operator eligibility."}, status=409)
 

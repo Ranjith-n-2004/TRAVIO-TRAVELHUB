@@ -1,3 +1,4 @@
+import { Admin } from './Admin'
 import { Operator } from './Operator'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -299,6 +300,8 @@ function App() {
     }
   }, [night])
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [preview, setPreview] = useState(false)
+  const adminMode = profile?.role === 'admin' && !preview
   const account = useRef<HTMLDialogElement>(null)
   const [bookings, showBookings] = useState(false)
   const [locked, setLocked] = useState(false)
@@ -366,7 +369,18 @@ function App() {
             <MountainSnow size={33} strokeWidth={2.6} />
             TRAVIO
           </button>
-          {operatorMode ? (
+          {profile?.role === 'admin' ? (
+            <button
+              className="travellerSwitch"
+              onClick={() => {
+                reset()
+                setPreview(!preview)
+                window.scrollTo(0, 0)
+              }}
+            >
+              {adminMode ? 'View trips' : 'Admin dashboard'}
+            </button>
+          ) : operatorMode ? (
             <button className="travellerSwitch" onClick={reset}>
               Traveller view
             </button>
@@ -392,7 +406,7 @@ function App() {
                 <Heart size={18} />
                 Saved{saved.length ? ' (' + saved.length + ')' : ''}
               </button>
-              {profile && profile.role !== 'admin' && (
+              {profile && (
                 <button
                   className={'bookingNav ' + (bookings ? 'active' : '')}
                   aria-label="My bookings"
@@ -430,6 +444,7 @@ function App() {
             dialog={account}
             setProfile={(value) => {
               setProfile(value)
+              if (!value || value.id !== profile?.id) setPreview(false)
               // Approved operators land on their own departures when signing in.
               // Reset the previous account's screen before showing a different profile.
               if (value && value.id !== profile?.id) {
@@ -465,7 +480,10 @@ function App() {
           changed={() => refresh((x) => x + 1)}
         />
       )}
-      <main hidden={bookings || operatorMode}>
+      {adminMode && (
+        <Admin key={profile.id} changed={() => refresh((x) => x + 1)} />
+      )}
+      <main hidden={bookings || operatorMode || adminMode}>
         <section className="hero">
           <Landscape night={night} />
           <div className="wrap intro">
@@ -567,7 +585,9 @@ function App() {
               <div className="notice">
                 {onlySaved
                   ? 'No upcoming trips saved. Select a heart to save one.'
-                  : 'No trips found for this search.'}{' '}
+                  : query
+                    ? 'No trips found for this search.'
+                    : 'No upcoming trips are available yet.'}{' '}
                 <button onClick={reset}>Explore all trips</button>
               </div>
             ) : (

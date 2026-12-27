@@ -307,3 +307,11 @@ Choose **Traveller** or **Operator** when creating an account. Traveller signups
 Approved operators land on **My trips**. Choose **Post trip** to submit a departure in India time. **Refresh** updates confirmed groups, booked travellers and remaining capacity. **View bookings** shows the lead customer for each group on that departure, including cancellation history. Individual group members are not recorded. Saving a trip sends it for review. Capacity counts travellers without assigning seats. **Customer bookings** manages reservations on your trips. Cancelling a booking affects one group. Cancelling a trip cancels all its confirmed groups.
 
 Run the isolated workflow tests with `python backend/manage.py test operators.integration trips.integration bookings.integration --settings=config.test_settings`.
+
+## Admin dashboard
+
+Sign in with a TRAVIO admin account to open the review centre. Choose **Trips** or **Operators**, then **Pending**. Check the details before choosing **Approve** and **Confirm approval**. Trip approval publishes an eligible departure. Operator approval grants operator access. Rejection requires a reason.
+
+Use **Approved** and **Rejected** to check previous decisions. **View trips** opens the public catalogue. If a trip changes during review, refresh the list and check its new details.
+
+With Vite running locally on port 5173, run `python backend/manage.py test trips.admin_browser --settings=config.test_settings` to test approval in Edge on desktop and mobile widths. The test uses a temporary Django database and a simulated Firebase identity.

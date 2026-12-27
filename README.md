@@ -299,3 +299,11 @@ The health check works without database access, even if Django warns about
 pending migrations for its built-in apps.
 
 The template enables debug mode for local development only.
+
+## Operator dashboard
+
+Open **Profile > Operator dashboard** to apply, refresh a pending review or correct a rejected application. Rejection leaves the traveller account active.
+
+Approved operators can add and edit trips in India time. Saving a trip sends it for review. Capacity counts travellers without assigning seats. **Customer bookings** manages reservations on your trips. Cancelling a booking affects one group. Cancelling a trip cancels all its confirmed groups.
+
+Run the isolated workflow tests with `python backend/manage.py test operators.integration trips.integration bookings.integration --settings=config.test_settings`.

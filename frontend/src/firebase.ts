@@ -85,7 +85,7 @@ export async function accountRequest<T>(
     },
     body: body ? JSON.stringify(body) : undefined,
   })
-  const result = await response.json()
+  const result = response.status === 204 ? null : await response.json()
   if (current !== auth?.currentUser)
     throw new ApiError('Your session changed. Please refresh.', 401)
   if (!response.ok) {

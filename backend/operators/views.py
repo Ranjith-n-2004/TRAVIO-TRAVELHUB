@@ -96,3 +96,18 @@ def review_application(request, pk, *, approve):
         ])
 
     return Response({"id": application.pk, "approval_status": application.approval_status})
+
+
+@never_cache
+@api_view(["GET"])
+@authentication_classes([FirebaseAuthentication])
+@permission_classes([IsAuthenticated])
+def my_application(request):
+    # Always use the authenticated account. A reapplication supersedes old reviews.
+    latest = OperatorApplication.objects.filter(applicant=request.user).order_by(
+        "-created_at", "-pk",
+    ).values(
+        "id", "agency_name", "contact_number", "business_details",
+        "approval_status", "created_at", "rejection_reason",
+    ).first()
+    return Response({"application": latest, "role": request.user.role})

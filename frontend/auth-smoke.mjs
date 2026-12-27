@@ -181,6 +181,103 @@ try {
     await page.getByText('Booking #7 cancelled.').waitFor()
     await page.getByText('Explore trips', { exact: true }).click()
     await page.getByText('5 places left').waitFor()
+
+    // Simulate an admin decision locally. Never modify a live trip or booking.
+    let agency = null,
+      listing = null
+    const customer = {
+      ...booking,
+      booking_status: 'confirmed',
+      traveller_name: 'Demo Customer',
+      traveller_phone: '9876543210',
+    }
+    await page.route('**/api/operators/**', (route) => {
+      const req = route.request()
+      assert.equal(req.headers().authorization, 'Bearer mock-token')
+      const url = new URL(req.url()).pathname
+      if (url.endsWith('/application/'))
+        return route.fulfill({
+          json: {
+            application: agency,
+            role:
+              agency?.approval_status === 'approved' ? 'operator' : 'traveller',
+          },
+        })
+      if (url.endsWith('/apply/')) {
+        agency = {
+          ...req.postDataJSON(),
+          id: 1,
+          approval_status: 'pending',
+          created_at: new Date().toISOString(),
+        }
+        return route.fulfill({ status: 201, json: agency })
+      }
+      if (url.endsWith('/bookings/7/cancel/')) {
+        customer.booking_status = 'cancelled'
+        return route.fulfill({ json: customer })
+      }
+      if (req.method() === 'GET') {
+        const results = url.endsWith('/bookings/')
+          ? [customer]
+          : listing
+            ? [listing]
+            : []
+        return route.fulfill({
+          json: { count: results.length, results, next: null, previous: null },
+        })
+      }
+      if (req.method() !== 'POST') assert(url.endsWith('/trips/22/'))
+      if (req.method() === 'DELETE') {
+        listing = null
+        return route.fulfill({ status: 204 })
+      }
+      const fields = req.postDataJSON()
+      assert.equal(
+        Date.parse(fields.departure_at),
+        Date.parse(trip.departure_at),
+      )
+      listing = { ...fields, id: 22, approval_status: 'pending' }
+      return route.fulfill({ json: listing })
+    })
+    const click = (name) =>
+      page.getByRole('button', { name, exact: true }).click()
+    await click('My account')
+    await box.getByText('Operator dashboard').click()
+    await page.getByLabel('Agency name').fill('Forest Tours')
+    await page.getByLabel('Business details').fill('Walking tours')
+    await click('Submit application')
+    await page.getByText(/application is under review/).waitFor()
+    agency.approval_status = 'approved'
+    await click('Refresh status')
+    await click('Add trip')
+    const fields = {
+      ...trip,
+      capacity: 12,
+      departure_at: '2035-05-01T08:00',
+      return_at: '2035-05-01T19:00',
+    }
+    delete fields.id
+    for (const [key, value] of Object.entries(fields))
+      await page.locator('.operator [name=' + key + ']').fill(String(value))
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+    await click('Submit for review')
+    await click('Edit trip')
+    await page.getByLabel('Trip title').fill('Morning trail')
+    await click('Submit for review')
+    await page.getByText('Morning trail').waitFor()
+    await click('Customer bookings')
+    await page.getByText(/Demo Customer/).waitFor()
+    await click('Cancel booking')
+    await click('Confirm cancellation')
+    await page.getByText('Booking #7 cancelled.').waitFor()
+    await click('My trips')
+    await click('Cancel trip')
+    await click('Confirm trip cancellation')
+    await page.getByText('Trip cancelled.').waitFor()
     await page.getByLabel('My account').click()
     await box.getByText('Sign out').click()
     await box.getByText('Welcome back').waitFor()

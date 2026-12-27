@@ -57,11 +57,17 @@ function message(error: unknown) {
 }
 
 type AccountProps = {
+  openOperator: () => void
   profile: Profile | null
   setProfile: (profile: Profile | null) => void
   dialog: RefObject<HTMLDialogElement | null>
 }
-export function Account({ profile, setProfile, dialog }: AccountProps) {
+export function Account({
+  profile,
+  setProfile,
+  dialog,
+  openOperator,
+}: AccountProps) {
   const auth = firebaseAuth
   const [editing, setEditing] = useState(false)
   const [stage, setStage] = useState<Stage>('login')
@@ -369,6 +375,17 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
                   </form>
                 ) : (
                   <>
+                    {profile.role !== 'admin' && (
+                      <button
+                        className="switch"
+                        onClick={() => {
+                          dialog.current?.close()
+                          openOperator()
+                        }}
+                      >
+                        Operator dashboard
+                      </button>
+                    )}
                     {profile.phone && <p>{profile.phone}</p>}
                     <button
                       className="primary"

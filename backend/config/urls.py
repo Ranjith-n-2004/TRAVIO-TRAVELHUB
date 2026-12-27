@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from accounts.views import me, register
-from operators.views import admin_applications, apply, review_application
+from operators.views import admin_applications, apply, my_application, review_application
 
 # The leading dot means views.py is in the same Python package as this file.
 from .views import health
@@ -15,6 +15,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/register/', register, name='register'),
     path('api/auth/me/', me, name='me'),
+    path('api/operators/application/', my_application, name='my-application'),
     path('api/operators/apply/', apply, name='operator-apply'),
     path('api/admin/operators/applications/', admin_applications, name='admin-applications'),
     path('api/admin/operators/applications/<int:pk>/approve/', review_application,

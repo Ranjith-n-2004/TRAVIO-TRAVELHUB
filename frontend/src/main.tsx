@@ -1,3 +1,4 @@
+import { Operator } from './Operator'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -281,6 +282,7 @@ function GroupEstimate({
 }
 
 function App() {
+  const [operatorMode, setOperatorMode] = useState(false)
   const [night, setNight] = useState(() => {
     try {
       return localStorage.getItem('travio.theme') === 'night'
@@ -346,6 +348,7 @@ function App() {
   }
   function reset() {
     showBookings(false)
+    setOperatorMode(false)
     form.current?.reset()
     setQuery('')
     setPage(1)
@@ -361,7 +364,7 @@ function App() {
             TRAVIO
           </button>
           <button
-            className={!onlySaved && !bookings ? 'active' : ''}
+            className={!onlySaved && !bookings && !operatorMode ? 'active' : ''}
             onClick={reset}
           >
             Explore
@@ -370,6 +373,7 @@ function App() {
             className={onlySaved ? 'active' : ''}
             onClick={() => {
               showBookings(false)
+              setOperatorMode(false)
               setOnlySaved(true)
               setPage(1)
             }}
@@ -384,6 +388,7 @@ function App() {
               onClick={() => {
                 setOnlySaved(false)
                 showBookings(true)
+                setOperatorMode(false)
               }}
             >
               <Ticket size={19} />
@@ -402,11 +407,20 @@ function App() {
             {night ? <Sun size={20} /> : <Moon size={19} />}
           </button>
           <Account
+            openOperator={() => {
+              showBookings(false)
+              setOnlySaved(false)
+              setOperatorMode(true)
+              window.scrollTo(0, 0)
+            }}
             profile={profile}
             dialog={account}
             setProfile={(value) => {
               setProfile(value)
-              if (!value) showBookings(false)
+              if (!value) {
+                showBookings(false)
+                setOperatorMode(false)
+              }
             }}
           />
         </nav>
@@ -418,7 +432,15 @@ function App() {
           changed={() => refresh((x) => x + 1)}
         />
       )}
-      <main hidden={bookings}>
+      {operatorMode && profile && (
+        <Operator
+          key={profile.id}
+          profile={profile}
+          setProfile={setProfile}
+          changed={() => refresh((x) => x + 1)}
+        />
+      )}
+      <main hidden={bookings || operatorMode}>
         <section className="hero">
           <Landscape night={night} />
           <div className="wrap intro">
@@ -631,6 +653,7 @@ function App() {
                   modal.current?.close()
                   setOnlySaved(false)
                   showBookings(true)
+                  setOperatorMode(false)
                 }}
                 onChange={() => refresh((x) => x + 1)}
               />

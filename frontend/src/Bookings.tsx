@@ -11,6 +11,8 @@ import './bookings.css'
 
 export type Booking = {
   id: number
+  traveller_name?: string
+  traveller_phone?: string
   trip_id: number
   title: string
   departure_at: string
@@ -37,9 +39,10 @@ const date = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 })
 
-type Props = { explore: () => void; changed: () => void }
+type Props = { operator?: boolean; explore: () => void; changed: () => void }
 
-export function MyBookings({ explore, changed }: Props) {
+export function MyBookings({ explore, changed, operator = false }: Props) {
+  const endpoint = operator ? 'operators/bookings/' : 'bookings/'
   const [page, setPage] = useState(1)
   const [data, setData] = useState<HistoryPage | null>(null)
   const [error, setError] = useState('')
@@ -54,7 +57,7 @@ export function MyBookings({ explore, changed }: Props) {
     setData(null)
     setError('')
     ask(null)
-    accountRequest<HistoryPage>('bookings/?page=' + page)
+    accountRequest<HistoryPage>(endpoint + '?page=' + page)
       .then((result) => {
         if (active) setData(result)
       })
@@ -64,7 +67,7 @@ export function MyBookings({ explore, changed }: Props) {
     return () => {
       active = false
     }
-  }, [page, reload])
+  }, [page, reload, endpoint])
 
   async function cancel(id: number) {
     if (busy) return
@@ -73,7 +76,7 @@ export function MyBookings({ explore, changed }: Props) {
     try {
       // Cancel the entire group by booking ID, never by trip ID.
       const result = await accountRequest<Booking>(
-        'bookings/' + id + '/cancel/',
+        endpoint + id + '/cancel/',
         'POST',
       )
       setData(
@@ -102,16 +105,20 @@ export function MyBookings({ explore, changed }: Props) {
 
   return (
     <main className="wrap reservations">
-      <div className="eyebrow">
-        <Ticket size={19} />
-        TRAVIO JOURNEYS
-      </div>
-      <div className="sectionTitle">
-        <h2>My bookings</h2>
-        <button onClick={explore}>
-          Explore trips <ChevronRight size={16} />
-        </button>
-      </div>
+      {!operator && (
+        <>
+          <div className="eyebrow">
+            <Ticket size={19} />
+            TRAVIO JOURNEYS
+          </div>
+          <div className="sectionTitle">
+            <h2>My bookings</h2>
+            <button onClick={explore}>
+              Explore trips <ChevronRight size={16} />
+            </button>
+          </div>
+        </>
+      )}
       <div role="status">{notice}</div>
       {error ? (
         <div className="notice">
@@ -122,7 +129,8 @@ export function MyBookings({ explore, changed }: Props) {
         <p>Loading your bookings...</p>
       ) : !data.count ? (
         <div className="notice">
-          No bookings yet. <button onClick={explore}>Find a trip</button>
+          No bookings yet.{' '}
+          {!operator && <button onClick={explore}>Find a trip</button>}
         </div>
       ) : (
         data.results.map((item) => {
@@ -138,6 +146,11 @@ export function MyBookings({ explore, changed }: Props) {
                   <small>Booking #{item.id}</small>
                 </div>
                 <h3>{item.title}</h3>
+                {operator && (
+                  <p>
+                    {item.traveller_name || 'Traveller'} {item.traveller_phone}
+                  </p>
+                )}
                 <div className="facts">
                   <span>
                     <CalendarDays />

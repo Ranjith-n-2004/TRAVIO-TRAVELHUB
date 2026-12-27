@@ -19,8 +19,8 @@ selection are outside the first release.
 ## Current status
 
 The Django REST Framework backend serves `GET /api/health/` and includes
-automated tests for that endpoint. Django currently uses SQLite. You can
-run the health check locally without MySQL or a cloud account.
+automated tests for that endpoint. Django is configured for MySQL. The health
+endpoint checks the API only and does not query the database.
 
 ## MVP architecture
 
@@ -42,7 +42,7 @@ run the health check locally without MySQL or a cloud account.
 
 ### Development and deployment plan
 
-The next step is to connect Django to MySQL 8.4 LTS locally. Sign-in,
+Local development uses MySQL. Sign-in,
 booking APIs and cloud deployment are still pending.
 
 We target INR 0 per month using Firebase Spark and OCI Always Free resources.
@@ -68,12 +68,15 @@ exists. It fills the empty key in `.env.example` with a random value.
 python -c "import secrets, pathlib; open('.env', 'x').write(pathlib.Path('.env.example').read_text().replace('DJANGO_SECRET_KEY=', 'DJANGO_SECRET_KEY=' + secrets.token_urlsafe(64)))"
 ```
 
-Keep `.env` private. Commit only the blank template. Shell variables take
-priority over the file. Without a file, set `DJANGO_SECRET_KEY` and
-`DJANGO_ALLOWED_HOSTS` in the environment. Debug mode defaults to off.
+Use a local MySQL server with a `travio_db` database and a dedicated
+`travio_user` account. Set `DB_PASSWORD` in your private `.env` and check
+the other `DB_*` values against your setup. Shell variables take priority.
+Keep credentials out of `.env.example` and never commit `.env`.
+
+Check the database connection and start the server from the repository root.
 
 ```powershell
-python backend/manage.py check
+python backend/manage.py check --database default
 python backend/manage.py runserver
 ```
 

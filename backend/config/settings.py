@@ -88,10 +88,23 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Load the dedicated MySQL account from the local .env file.
+# Stop early if a credential is missing instead of trying another database.
+for variable in ("DB_NAME", "DB_USER", "DB_PASSWORD"):
+    if not os.getenv(variable):
+        raise ImproperlyConfigured(f"Set {variable} in .env or the environment.")
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        # Django uses the mysqlclient driver to send ORM queries to MySQL.
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.environ["DB_NAME"],
+        "USER": os.environ["DB_USER"],
+        "PASSWORD": os.environ["DB_PASSWORD"],
+        "HOST": os.getenv("DB_HOST", "localhost"),
+        "PORT": os.getenv("DB_PORT", "3306"),
+        # Match the database character set for multilingual text and emoji.
+        "OPTIONS": {"charset": "utf8mb4"},
     }
 }
 

@@ -146,3 +146,44 @@ class BookingFlowTests(TestCase):
             call_command("booking", "history")
             call_command("booking", "cancel", str(Booking.objects.get().pk))
         self.assertEqual(Booking.objects.get().booking_status, "cancelled")
+
+    def test_reports_exclude_non_admins(self):
+        urls = ["/api/admin/bookings/", "/api/admin/overview/"]
+        for user in (None, self.traveller, self.owner):
+            self.client.force_authenticate(user)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 403 if user else 401)
+
+    def test_admin_totals_and_search(self):
+        admin = User.objects.get(role="admin")
+        self.client.force_authenticate(admin)
+        url = "/api/admin/bookings/"
+        stats = "/api/admin/overview/"
+        self.assertEqual(self.client.get(stats).json()["booking_value"], "0.00")
+        self.assertEqual(self.client.post(url, {}).status_code, 405)
+        self.assertEqual(self.client.get(url + "?status=bad").status_code, 400)
+        self.client.force_authenticate(self.traveller)
+        first = self.reserve(2).json()["id"]
+        other = self.reserve(1, traveller_name="Other").json()["id"]
+        self.client.post(f"/api/bookings/{other}/cancel/")
+        self.client.force_authenticate(admin)
+        Trip.objects.update(price_per_person="100.00")
+        response = self.client.get(stats)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.json(), {
+            "bookings": 2, "confirmed": 1, "cancelled": 1, "participants": 2,
+            "booking_value": "4999.00", "operators": 2, "travellers": 1,
+            "published": 1, "pending_trips": 0, "pending_applications": 0,
+        })
+        records = self.client.get(url, {"search": f"#{first}"})
+        self.assertIn("no-store", records["Cache-Control"])
+        self.assertEqual(records.json()["count"], 1)
+        self.assertEqual(records.json()["results"][0]["traveller_name"], "Maya")
+        self.assertNotIn("firebase_uid", records.json()["results"][0])
+        self.assertEqual(self.client.get(url + "?search=maya&status=cancelled").json()["count"], 0)
+        self.assertEqual(self.client.get(url + "?search=coorg&status=cancelled").json()["count"], 1)
+        self.assertEqual(self.client.get(url + "?search=98765").json()["count"], 2)
+        self.owner.account_status = "suspended"
+        self.owner.save(update_fields=["account_status"])
+        self.assertEqual(self.client.get(stats).json()["published"], 0)
+        self.assertEqual(self.client.get(url).json()["count"], 2)

@@ -12,6 +12,7 @@ from django.test import LiveServerTestCase
 from django.utils import timezone
 
 from accounts.models import User
+from bookings.models import Booking
 from operators.models import OperatorApplication
 from .models import Trip
 
@@ -27,7 +28,7 @@ class AdminBrowserTests(LiveServerTestCase):
         admin = User.objects.create(firebase_uid="reviewer", role="admin", email="admin@example.com")
         verify.return_value = {"uid": admin.firebase_uid, "email": admin.email, "email_verified": True}
         for width in (1360, 320):
-            User.objects.create(firebase_uid=f"buyer{width}", name=f"Buyer {width}",
+            buyer = User.objects.create(firebase_uid=f"buyer{width}", name=f"Buyer {width}",
                                 email=f"buyer{width}@example.com")
             owner = User.objects.create(firebase_uid=f"owner{width}", role="operator")
             OperatorApplication.objects.create(
@@ -48,6 +49,10 @@ class AdminBrowserTests(LiveServerTestCase):
                     capacity=20, price_per_person="900.00",
                 )
                 if title == "Forest walk":
+                    Booking.objects.create(
+                        traveller=buyer, trip=trip, participant_count=2,
+                        unit_price="900.00", total_price="1800.00",
+                    )
                     client = APIClient()
                     client.force_authenticate(owner)
                     photo = Path(__file__).resolve().parents[2] / "frontend/public/hills.jpg"

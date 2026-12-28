@@ -5,6 +5,9 @@ import {
   type User,
 } from 'firebase/auth'
 
+// Keep the marketplace sign-in route separate from Django's /admin/ site.
+export const adminLogin = /^\/admin-login\/?$/.test(window.location.pathname)
+
 // Only the public web configuration is bundled. Django holds the Admin SDK key.
 const apiKey = import.meta.env.VITE_FIREBASE_WEB_API_KEY
 const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID

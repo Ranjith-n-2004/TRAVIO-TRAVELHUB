@@ -3,6 +3,7 @@ import { accountRequest } from './firebase'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
+  ShieldCheck,
   BriefcaseBusiness,
   Backpack,
   CircleUserRound,
@@ -15,6 +16,7 @@ import {
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
@@ -22,6 +24,7 @@ import {
 } from 'firebase/auth'
 import { FirebaseError } from 'firebase/app'
 import {
+  adminLogin,
   auth as firebaseAuth,
   loadProfile,
   type Profile,
@@ -71,9 +74,19 @@ function SignupChoice({
 }
 
 type Stage =
-  'login' | 'signup' | 'verify' | 'loading' | 'setup' | 'profile' | 'retry'
+  | 'denied'
+  | 'reset'
+  | 'login'
+  | 'signup'
+  | 'verify'
+  | 'loading'
+  | 'setup'
+  | 'profile'
+  | 'retry'
 const headings = {
-  login: 'Welcome back',
+  denied: 'Admin access required',
+  reset: 'Reset your password',
+  login: adminLogin ? 'Admin sign in' : 'Welcome back',
   signup: 'Create an account',
   verify: 'Check your inbox',
   loading: 'Loading your profile',
@@ -112,7 +125,11 @@ type AccountProps = {
 export function Account({ profile, setProfile, dialog }: AccountProps) {
   const auth = firebaseAuth
   const [editing, setEditing] = useState(false)
-  const [stage, setStage] = useState<Stage>('login')
+  const [stage, setStage] = useState<Stage>(
+    adminLogin && auth ? 'loading' : 'login',
+  )
+  const [resetEmail, setResetEmail] = useState('')
+  const loginEmail = useRef<HTMLInputElement>(null)
 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -131,9 +148,11 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
     showPassword(false)
     if (!current) {
       choose(null)
+      setResetEmail('')
       return setStage('login')
     }
-    if (!current.emailVerified) return setStage('verify')
+    if (!current.emailVerified)
+      return setStage(adminLogin ? 'denied' : 'verify')
     setStage('loading')
     try {
       const result = await loadProfile(
@@ -141,6 +160,12 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
         create && choice ? choice : undefined,
       )
       if (request !== version.current || auth?.currentUser !== current) return
+      // The verified Django profile decides access. The URL grants no permissions.
+      if (adminLogin && result?.role !== 'admin') return setStage('denied')
+      if (!adminLogin && result?.role === 'admin') {
+        window.location.replace('/admin-login')
+        return
+      }
       setProfile(result)
       // Resume the correct signup after verification, even after a page reload.
       const key = 'travio.signup.' + current.uid
@@ -189,6 +214,391 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
     setNotice('Verification link sent. Check your inbox and spam folder.')
   }
   const signedIn = profile !== null
+  const standalone = adminLogin && !signedIn
+  const panel = (
+    <div className="accountPanel">
+      {!standalone && (
+        <button
+          aria-label="Close account"
+          className="close"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={19} />
+        </button>
+      )}
+      <div className="badge">
+        {standalone ? <ShieldCheck size={29} /> : <MountainSnow size={29} />}
+      </div>
+      <h2 id="account-heading">{headings[stage]}</h2>
+      {!auth ? (
+        <p>
+          Set the Firebase web configuration in frontend/.env.local to sign in.
+        </p>
+      ) : stage === 'denied' ? (
+        <p>
+          Only verified TRAVIO administrators can use this page. Sign out to
+          switch accounts or return to TRAVIO.
+        </p>
+      ) : stage === 'reset' ? (
+        <>
+          <p>Enter your account email to receive a password reset link.</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const email = resetEmail.trim()
+              void run(async () => {
+                try {
+                  await sendPasswordResetEmail(auth, email)
+                } catch (error) {
+                  // Avoid revealing whether this address has a Firebase account.
+                  if (!(
+                    error instanceof FirebaseError &&
+                    error.code === 'auth/user-not-found'
+                  ))
+                    throw error
+                }
+                setNotice(
+                  'If this email is registered, check your inbox and spam folder for a reset link.',
+                )
+              })
+            }}
+          >
+            <label>
+              Email address
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                disabled={busy}
+                value={resetEmail}
+                onChange={(e) => {
+                  setResetEmail(e.target.value)
+                  setNotice('')
+                }}
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              {busy ? 'Sending...' : 'Send reset link'}
+            </button>
+          </form>
+          <button
+            className="switch"
+            disabled={busy}
+            onClick={() => {
+              setNotice('')
+              setStage('login')
+            }}
+          >
+            Back to sign in
+          </button>
+        </>
+      ) : stage === 'login' || stage === 'signup' ? (
+        <>
+          <p>
+            {stage === 'login'
+              ? standalone
+                ? 'Use your verified administrator account.'
+                : 'Sign in to access your TRAVIO profile.'
+              : 'Verify your email to finish setting up your account.'}
+          </p>
+          <form
+            key={stage}
+            onSubmit={(e) => {
+              e.preventDefault()
+              const values = new FormData(e.currentTarget)
+              const email = String(values.get('email')).trim()
+              const password = String(values.get('password'))
+              void run(async () => {
+                if (stage === 'login')
+                  await signInWithEmailAndPassword(auth, email, password)
+                else {
+                  const result = await createUserWithEmailAndPassword(
+                    auth,
+                    email,
+                    password,
+                  )
+                  // Keep the choice scoped to this Firebase identity until registration.
+                  if (choice)
+                    sessionStorage.setItem(
+                      'travio.signup.' + result.user.uid,
+                      choice,
+                    )
+                  await send(result.user)
+                }
+              })
+            }}
+          >
+            {stage === 'signup' && (
+              <SignupChoice value={choice} choose={choose} disabled={busy} />
+            )}
+            <label>
+              Email address
+              <input
+                ref={loginEmail}
+                defaultValue={stage === 'login' ? resetEmail : ''}
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
+            </label>
+            <label>
+              Password
+              <div className="password">
+                <input
+                  name="password"
+                  required
+                  minLength={6}
+                  type={visible ? 'text' : 'password'}
+                  autoComplete={
+                    stage === 'login' ? 'current-password' : 'new-password'
+                  }
+                  placeholder={
+                    stage === 'login'
+                      ? 'Your password'
+                      : 'At least 6 characters'
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={visible ? 'Hide password' : 'Show password'}
+                  onClick={() => showPassword(!visible)}
+                >
+                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </label>
+            <button className="primary" disabled={busy}>
+              {busy
+                ? 'Please wait...'
+                : stage === 'login'
+                  ? 'Sign in'
+                  : 'Create account'}
+            </button>
+          </form>
+          {stage === 'login' && (
+            <button
+              className="switch"
+              disabled={busy}
+              onClick={() => {
+                setResetEmail(loginEmail.current?.value ?? '')
+                setNotice('')
+                showPassword(false)
+                setStage('reset')
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
+          {!adminLogin && (
+            <button
+              className="switch"
+              disabled={busy}
+              onClick={() => {
+                setNotice('')
+                showPassword(false)
+                choose(null)
+                setStage(stage === 'login' ? 'signup' : 'login')
+              }}
+            >
+              {stage === 'login' ? 'Create an account' : 'Back to sign in'}
+            </button>
+          )}
+        </>
+      ) : null}
+      {user && stage === 'verify' && (
+        <>
+          <p>
+            Open the verification link sent to {user.email}, then return here.
+          </p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                // Reload the email flag and force a new token after opening the link.
+                await user.reload()
+                if (!user.emailVerified)
+                  return setNotice(
+                    'Your email is still unverified. Open the link and try again.',
+                  )
+                await user.getIdToken(true)
+                if (auth?.currentUser === user) await identify(user)
+              })
+            }
+          >
+            I verified my email
+          </button>
+          <button
+            className="switch"
+            disabled={busy}
+            onClick={() => run(() => send(user))}
+          >
+            Resend email
+          </button>
+        </>
+      )}
+      {user && stage === 'setup' && (
+        <>
+          <p>{user.email}</p>
+          {choice ? (
+            <p>
+              {choice === 'operator'
+                ? 'Next, submit your agency details for admin review.'
+                : 'Create your traveller profile to explore and book trips.'}
+            </p>
+          ) : (
+            <SignupChoice value={choice} choose={choose} disabled={busy} />
+          )}
+          <button
+            disabled={busy || !choice}
+            className="primary"
+            onClick={() => run(() => identify(user, true))}
+          >
+            {choice === 'operator'
+              ? 'Continue to agency details'
+              : choice
+                ? 'Create traveller profile'
+                : 'Continue'}
+          </button>
+        </>
+      )}
+      {stage === 'profile' && profile && (
+        <>
+          <h3>{profile.name || 'TRAVIO member'}</h3>
+          <p>{profile.email}</p>
+          <div className="tags">
+            <b>
+              {profile.role === 'traveller' && profile.operator_signup
+                ? 'Operator applicant'
+                : profile.role}
+            </b>
+            <span>{profile.account_status}</span>
+          </div>
+          {editing ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const form = new FormData(e.currentTarget)
+                const name = String(form.get('name')).trim()
+                const phone = String(form.get('phone')).trim()
+                // PATCH only changed fields. Empty phone removes the saved number.
+                const changes: Partial<Pick<Profile, 'name' | 'phone'>> = {}
+                if (name !== profile.name) changes.name = name
+                if (phone !== profile.phone) changes.phone = phone
+                if (!Object.keys(changes).length) {
+                  setEditing(false)
+                  return
+                }
+                void run(async () => {
+                  const updated = await accountRequest<Profile>(
+                    'auth/me/',
+                    'PATCH',
+                    changes,
+                  )
+                  setProfile(updated)
+                  setEditing(false)
+                  setNotice('Profile saved.')
+                })
+              }}
+            >
+              <label>
+                Full name
+                <input
+                  name="name"
+                  autoComplete="name"
+                  maxLength={150}
+                  defaultValue={profile.name}
+                />
+              </label>
+              <label>
+                Phone number
+                <input
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={32}
+                  defaultValue={profile.phone}
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                {busy ? 'Saving...' : 'Save changes'}
+              </button>
+              <button
+                type="button"
+                className="switch"
+                disabled={busy}
+                onClick={() => {
+                  setEditing(false)
+                  setNotice('')
+                }}
+              >
+                Discard changes
+              </button>
+            </form>
+          ) : (
+            <>
+              {profile.phone && <p>{profile.phone}</p>}
+              <button
+                className="primary"
+                onClick={() => {
+                  setNotice('')
+                  setEditing(true)
+                }}
+              >
+                Edit profile
+              </button>
+              <button
+                className="switch"
+                onClick={() => dialog.current?.close()}
+              >
+                {profile.role !== 'traveller' || profile.operator_signup
+                  ? 'Close profile'
+                  : 'Continue exploring'}
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {stage === 'retry' && user && (
+        <button
+          disabled={busy}
+          className="primary"
+          onClick={() => run(() => identify(user))}
+        >
+          Try again
+        </button>
+      )}
+      <div role="status">{notice}</div>
+      {auth && user && (
+        <button
+          className="switch"
+          disabled={busy}
+          onClick={() => run(() => signOut(auth))}
+        >
+          <LogOut size={16} />
+          Sign out
+        </button>
+      )}
+    </div>
+  )
+  // Use the same Firebase session observer for the regular dialog and admin page.
+  if (standalone)
+    return createPortal(
+      <main className="adminEntry">
+        <div className="adminCard">
+          <div className="entryBrand">
+            <MountainSnow size={28} /> TRAVIO
+          </div>
+          {panel}
+          <a href="/">Back to TRAVIO</a>
+        </div>
+      </main>,
+      document.body,
+    )
+
   return (
     <>
       <button
@@ -211,6 +621,7 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
             showPassword(false)
             if (!auth?.currentUser) {
               setStage('login')
+              setResetEmail('')
               setNotice('')
             }
           }}
@@ -218,305 +629,7 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
             if (e.target === e.currentTarget) dialog.current?.close()
           }}
         >
-          <div className="accountPanel">
-            <button
-              aria-label="Close account"
-              className="close"
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={19} />
-            </button>
-            <div className="badge">
-              <MountainSnow size={29} />
-            </div>
-            <h2 id="account-heading">{headings[stage]}</h2>
-            {!auth ? (
-              <p>
-                Set the Firebase web configuration in frontend/.env.local to
-                sign in.
-              </p>
-            ) : stage === 'login' || stage === 'signup' ? (
-              <>
-                <p>
-                  {stage === 'login'
-                    ? 'Sign in to access your TRAVIO profile.'
-                    : 'Verify your email to finish setting up your account.'}
-                </p>
-                <form
-                  key={stage}
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    const values = new FormData(e.currentTarget)
-                    const email = String(values.get('email')).trim()
-                    const password = String(values.get('password'))
-                    void run(async () => {
-                      if (stage === 'login')
-                        await signInWithEmailAndPassword(auth, email, password)
-                      else {
-                        const result = await createUserWithEmailAndPassword(
-                          auth,
-                          email,
-                          password,
-                        )
-                        // Keep the choice scoped to this Firebase identity until registration.
-                        if (choice)
-                          sessionStorage.setItem(
-                            'travio.signup.' + result.user.uid,
-                            choice,
-                          )
-                        await send(result.user)
-                      }
-                    })
-                  }}
-                >
-                  {stage === 'signup' && (
-                    <SignupChoice
-                      value={choice}
-                      choose={choose}
-                      disabled={busy}
-                    />
-                  )}
-                  <label>
-                    Email address
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                    />
-                  </label>
-                  <label>
-                    Password
-                    <div className="password">
-                      <input
-                        name="password"
-                        required
-                        minLength={6}
-                        type={visible ? 'text' : 'password'}
-                        autoComplete={
-                          stage === 'login'
-                            ? 'current-password'
-                            : 'new-password'
-                        }
-                        placeholder={
-                          stage === 'login'
-                            ? 'Your password'
-                            : 'At least 6 characters'
-                        }
-                      />
-                      <button
-                        type="button"
-                        aria-label={visible ? 'Hide password' : 'Show password'}
-                        onClick={() => showPassword(!visible)}
-                      >
-                        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </label>
-                  <button className="primary" disabled={busy}>
-                    {busy
-                      ? 'Please wait...'
-                      : stage === 'login'
-                        ? 'Sign in'
-                        : 'Create account'}
-                  </button>
-                </form>
-                <button
-                  className="switch"
-                  disabled={busy}
-                  onClick={() => {
-                    setNotice('')
-                    showPassword(false)
-                    choose(null)
-                    setStage(stage === 'login' ? 'signup' : 'login')
-                  }}
-                >
-                  {stage === 'login' ? 'Create an account' : 'Back to sign in'}
-                </button>
-              </>
-            ) : null}
-            {user && stage === 'verify' && (
-              <>
-                <p>
-                  Open the verification link sent to {user.email}, then return
-                  here.
-                </p>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      // Reload the email flag and force a new token after opening the link.
-                      await user.reload()
-                      if (!user.emailVerified)
-                        return setNotice(
-                          'Your email is still unverified. Open the link and try again.',
-                        )
-                      await user.getIdToken(true)
-                      if (auth?.currentUser === user) await identify(user)
-                    })
-                  }
-                >
-                  I verified my email
-                </button>
-                <button
-                  className="switch"
-                  disabled={busy}
-                  onClick={() => run(() => send(user))}
-                >
-                  Resend email
-                </button>
-              </>
-            )}
-            {user && stage === 'setup' && (
-              <>
-                <p>{user.email}</p>
-                {choice ? (
-                  <p>
-                    {choice === 'operator'
-                      ? 'Next, submit your agency details for admin review.'
-                      : 'Create your traveller profile to explore and book trips.'}
-                  </p>
-                ) : (
-                  <SignupChoice
-                    value={choice}
-                    choose={choose}
-                    disabled={busy}
-                  />
-                )}
-                <button
-                  disabled={busy || !choice}
-                  className="primary"
-                  onClick={() => run(() => identify(user, true))}
-                >
-                  {choice === 'operator'
-                    ? 'Continue to agency details'
-                    : choice
-                      ? 'Create traveller profile'
-                      : 'Continue'}
-                </button>
-              </>
-            )}
-            {stage === 'profile' && profile && (
-              <>
-                <h3>{profile.name || 'TRAVIO member'}</h3>
-                <p>{profile.email}</p>
-                <div className="tags">
-                  <b>
-                    {profile.role === 'traveller' && profile.operator_signup
-                      ? 'Operator applicant'
-                      : profile.role}
-                  </b>
-                  <span>{profile.account_status}</span>
-                </div>
-                {editing ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      const form = new FormData(e.currentTarget)
-                      const name = String(form.get('name')).trim()
-                      const phone = String(form.get('phone')).trim()
-                      // PATCH only changed fields. Empty phone removes the saved number.
-                      const changes: Partial<Pick<Profile, 'name' | 'phone'>> =
-                        {}
-                      if (name !== profile.name) changes.name = name
-                      if (phone !== profile.phone) changes.phone = phone
-                      if (!Object.keys(changes).length) {
-                        setEditing(false)
-                        return
-                      }
-                      void run(async () => {
-                        const updated = await accountRequest<Profile>(
-                          'auth/me/',
-                          'PATCH',
-                          changes,
-                        )
-                        setProfile(updated)
-                        setEditing(false)
-                        setNotice('Profile saved.')
-                      })
-                    }}
-                  >
-                    <label>
-                      Full name
-                      <input
-                        name="name"
-                        autoComplete="name"
-                        maxLength={150}
-                        defaultValue={profile.name}
-                      />
-                    </label>
-                    <label>
-                      Phone number
-                      <input
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        maxLength={32}
-                        defaultValue={profile.phone}
-                      />
-                    </label>
-                    <button className="primary" disabled={busy}>
-                      {busy ? 'Saving...' : 'Save changes'}
-                    </button>
-                    <button
-                      type="button"
-                      className="switch"
-                      disabled={busy}
-                      onClick={() => {
-                        setEditing(false)
-                        setNotice('')
-                      }}
-                    >
-                      Discard changes
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    {profile.phone && <p>{profile.phone}</p>}
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        setNotice('')
-                        setEditing(true)
-                      }}
-                    >
-                      Edit profile
-                    </button>
-                    <button
-                      className="switch"
-                      onClick={() => dialog.current?.close()}
-                    >
-                      {profile.role !== 'traveller' || profile.operator_signup
-                        ? 'Close profile'
-                        : 'Continue exploring'}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-            {stage === 'retry' && user && (
-              <button
-                disabled={busy}
-                className="primary"
-                onClick={() => run(() => identify(user))}
-              >
-                Try again
-              </button>
-            )}
-            <div role="status">{notice}</div>
-            {auth && user && (
-              <button
-                className="switch"
-                disabled={busy}
-                onClick={() => run(() => signOut(auth))}
-              >
-                <LogOut size={16} />
-                Sign out
-              </button>
-            )}
-          </div>
+          {panel}
         </dialog>,
         document.body,
       )}

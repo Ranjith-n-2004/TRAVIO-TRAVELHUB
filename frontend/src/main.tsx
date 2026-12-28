@@ -1,4 +1,5 @@
 import { PublicCover, TripGallery } from './TripCover'
+import { adminLogin } from './firebase'
 import { Admin } from './Admin'
 import { Operator } from './Operator'
 import { useEffect, useRef, useState } from 'react'
@@ -359,7 +360,8 @@ function App() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const operatorMode = isOperatorAccount(profile)
   const [preview, setPreview] = useState(false)
-  const adminMode = profile?.role === 'admin' && !preview
+  const adminGate = adminLogin && profile?.role !== 'admin'
+  const adminMode = adminLogin && profile?.role === 'admin' && !preview
   const account = useRef<HTMLDialogElement>(null)
   const [bookings, showBookings] = useState(false)
   const [locked, setLocked] = useState(false)
@@ -375,7 +377,7 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null)
   const ids = onlySaved ? saved : null
   useEffect(() => {
-    if (operatorMode || adminMode) return
+    if (operatorMode || adminMode || adminGate) return
     // Cancel the previous request so a slow response cannot replace a newer search.
     const controller = new AbortController()
     setError(false)
@@ -395,7 +397,7 @@ function App() {
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [query, ids, page, reload, operatorMode, adminMode])
+  }, [query, ids, page, reload, operatorMode, adminMode, adminGate])
 
   function toggle(id: number) {
     const next = saved.includes(id)
@@ -419,7 +421,7 @@ function App() {
   }
   return (
     <>
-      <header>
+      <header hidden={adminGate}>
         <nav className="wrap">
           <button
             className="brand"
@@ -527,7 +529,7 @@ function App() {
       {adminMode && (
         <Admin key={profile.id} changed={() => refresh((x) => x + 1)} />
       )}
-      {!operatorMode && (
+      {!operatorMode && !adminGate && (
         <>
           <main hidden={bookings || adminMode}>
             <section className="hero">

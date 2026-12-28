@@ -157,3 +157,58 @@ nav button.accountButton:hover {
   font-size: 13px;
   margin-top: 3px;
 }
+
+.adminEntry {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 4vw, 48px);
+  background:
+    linear-gradient(135deg, #032e27ee, #06473698),
+    url(/hills.jpg) center/cover;
+}
+.adminCard {
+  width: min(100%, 435px);
+  min-width: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 22px 70px #00282060;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+.entryBrand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  background: #075442;
+  color: white;
+  font:
+    850 21px 'Manrope Variable',
+    sans-serif;
+  padding: 22px 30px;
+}
+.adminCard > a {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.adminCard .accountPanel h2 {
+  font-size: clamp(24px, 5vw, 30px);
+}
+.adminCard .accountPanel p {
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.adminCard .primary {
+  padding: 0 12px;
+}
+@media (max-width: 420px) {
+  .adminEntry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entryBrand {
+    padding: 18px 22px;
+  }
+}

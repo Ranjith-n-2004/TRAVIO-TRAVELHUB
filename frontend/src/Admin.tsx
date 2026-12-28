@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, RefreshCw, Check, X } from 'lucide-react'
 import { accountRequest } from './firebase'
+import { Overview, AdminBookings } from './AdminBookings'
 import { AccountDirectory } from './AccountDirectory'
 import { ReviewPhotos } from './TripCover'
 import { money } from './Bookings'
@@ -61,7 +62,9 @@ const message = (err: unknown) =>
   err instanceof Error ? err.message : 'Request failed. Please refresh.'
 
 export function Admin({ changed }: { changed: () => void }) {
-  const [directory, showDirectory] = useState(false)
+  const [section, setSection] = useState<
+    'Overview' | 'Reviews' | 'Accounts' | 'Bookings'
+  >('Overview')
   const [queue, setQueue] = useState<Queue>('Trips')
   const [status, setStatus] = useState<Status>('pending')
   const [page, setPage] = useState(1)
@@ -77,7 +80,7 @@ export function Admin({ changed }: { changed: () => void }) {
   const [reason, setReason] = useState('')
   const path = queues[queue]
   useEffect(() => {
-    if (directory) return
+    if (section !== 'Reviews') return
     // Never render a late response in a different queue.
     let active = true
     accountRequest<Page>(path + '?status=' + status + '&page=' + page)
@@ -90,14 +93,14 @@ export function Admin({ changed }: { changed: () => void }) {
     return () => {
       active = false
     }
-  }, [path, status, page, reload, directory])
+  }, [path, status, page, reload, section])
   function load(next: Queue, filter: Status, index = 1) {
     setData(null)
     choose(null)
     setReason('')
     setNotice('')
     setError('')
-    showDirectory(false)
+    setSection('Reviews')
     setQueue(next)
     setStatus(filter)
     setPage(index)
@@ -138,13 +141,28 @@ export function Admin({ changed }: { changed: () => void }) {
         <div className="eyebrow">
           <ShieldCheck size={19} /> ADMIN DASHBOARD
         </div>
-        <h2>{directory ? 'Manage accounts' : 'Review centre'}</h2>
+        <h2>
+          {section === 'Accounts'
+            ? 'Manage accounts'
+            : section === 'Reviews'
+              ? 'Review centre'
+              : section === 'Bookings'
+                ? 'All bookings'
+                : 'Marketplace overview'}
+        </h2>
         <div className="opTabs">
+          <button
+            disabled={busy}
+            aria-pressed={section === 'Overview'}
+            onClick={() => setSection('Overview')}
+          >
+            Overview
+          </button>
           {(Object.keys(queues) as Queue[]).map((q) => (
             <button
               key={q}
               disabled={busy}
-              aria-pressed={!directory && queue === q}
+              aria-pressed={section === 'Reviews' && queue === q}
               onClick={() => load(q, 'pending')}
             >
               {q === 'Operators' ? 'Applications' : q}
@@ -152,14 +170,28 @@ export function Admin({ changed }: { changed: () => void }) {
           ))}
           <button
             disabled={busy}
-            aria-pressed={directory}
-            onClick={() => showDirectory(true)}
+            aria-pressed={section === 'Accounts'}
+            onClick={() => setSection('Accounts')}
           >
             Accounts
           </button>
+          <button
+            disabled={busy}
+            aria-pressed={section === 'Bookings'}
+            onClick={() => setSection('Bookings')}
+          >
+            Bookings
+          </button>
         </div>
       </div>
-      {directory ? (
+      {section === 'Overview' ? (
+        <Overview
+          bookings={() => setSection('Bookings')}
+          review={(q) => load(q, 'pending')}
+        />
+      ) : section === 'Bookings' ? (
+        <AdminBookings />
+      ) : section === 'Accounts' ? (
         <AccountDirectory changed={changed} setBusy={setBusy} busy={busy} />
       ) : (
         <>

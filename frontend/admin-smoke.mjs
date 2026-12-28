@@ -44,14 +44,22 @@ try {
     })
     return pending
   })
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5173/admin-login')
   const click = (name, root = page) =>
     root.getByRole('button', { name, exact: true }).click()
-  await click('Sign in')
-  const box = page.locator('.accountBox')
+  const box = page.locator('.adminCard')
+  await box.getByText('Admin sign in').waitFor()
+  assert.equal(await box.getByText('Create an account').count(), 0)
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  )
   await box.locator('[name=email]').fill(user.email)
   await box.locator('[name=password]').fill('test-only')
   await box.locator('form .primary').click()
+  await page.getByText('Marketplace overview').waitFor()
+  await click('Trips')
   const forest = 'Forest walk ' + width
   const city = 'City walk ' + width
   const panel = (name) =>
@@ -129,7 +137,24 @@ try {
   await gallery.getByText('1 / 2').waitFor()
   await page.keyboard.press('Escape')
   await click('Admin dashboard')
+  await click('Trips')
   await page.getByText('No pending trips.').waitFor()
+  await click('Overview')
+  await page.getByText('Confirmed booking value').waitFor()
+  await click('View all bookings')
+  const search = page.getByLabel('Search bookings')
+  await search.fill('Trail Tours ' + width)
+  await click('Search')
+  await panel(forest).getByText(/Buyer/).waitFor()
+  await page.getByLabel('Booking status').selectOption('cancelled')
+  await page.getByText('No matching bookings.').waitFor()
+  await page.getByLabel('Booking status').selectOption('confirmed')
+  await panel(forest).waitFor()
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  )
   await click('Accounts')
   for (const [section, name] of [
     ['Travellers', 'Buyer ' + width],
@@ -159,7 +184,15 @@ try {
       ),
     )
   }
-  console.log('Admin review and account management passed', width)
+  // Restoring an admin session on the marketplace returns it to the admin route.
+  await page.goto('http://127.0.0.1:5173/')
+  await page.waitForURL('**/admin-login')
+  await page.getByText('Marketplace overview').waitFor()
+  await click('My account')
+  await click('Sign out')
+  await box.getByText('Admin sign in').waitFor()
+  assert.equal(await page.locator('.adminReview').count(), 0)
+  console.log('Admin sign-in, review and account management passed', width)
 } finally {
   // Let outstanding test requests finish before disposing the browser.
   await page.unrouteAll({ behavior: 'wait' })

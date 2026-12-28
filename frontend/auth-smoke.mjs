@@ -7,6 +7,7 @@ try {
   for (const width of [1360, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 780 } })
     page.setDefaultTimeout(5500)
+    const resets = []
     let verified = width === 1360,
       registered = verified,
       sent = false
@@ -23,7 +24,19 @@ try {
     }
     await page.route('https://**/*', (route) => {
       const url = route.request().url()
-      if (url.includes('accounts:sendOobCode')) sent = true
+      if (url.includes('accounts:sendOobCode')) {
+        const body = route.request().postDataJSON()
+        if (body.requestType === 'PASSWORD_RESET') {
+          resets.push(body.email)
+          if (body.email === 'unknown@example.com')
+            return route.fulfill({
+              status: 400,
+              json: { error: { code: 400, message: 'EMAIL_NOT_FOUND' } },
+            })
+          return route.fulfill({ json: { email: body.email } })
+        }
+        sent = true
+      }
       if (url.includes('accounts:lookup'))
         return route.fulfill({
           json: { users: [{ ...user, emailVerified: verified }] },
@@ -152,6 +165,18 @@ try {
     await page.goto('http://127.0.0.1:5173')
     await page.getByRole('button', { name: 'Sign in' }).click()
     const box = page.locator('.accountBox')
+    async function resetPassword(container, email) {
+      await container.locator('[name=email]').fill(email)
+      await container.getByText('Forgot password?').click()
+      assert.equal(await container.locator('[name=password]').count(), 0)
+      assert.equal(await container.locator('[name=email]').inputValue(), email)
+      await container.getByText('Send reset link').click()
+      await container.getByText(/If this email is registered/).waitFor()
+      await container.getByText('Back to sign in').click()
+    }
+    await resetPassword(box, user.email)
+    await resetPassword(box, 'unknown@example.com')
+    assert.deepEqual(resets, [user.email, 'unknown@example.com'])
     if (!verified) {
       await box.getByText('Create an account').click()
       await box.getByRole('radio', { name: /Traveller/ }).check()
@@ -418,6 +443,15 @@ try {
     await box.getByText('Continue exploring').click()
     await page.locator('.hero').waitFor()
     assert.equal(await page.locator('.operator').count(), 0)
+    // A valid traveller session must not unlock the private admin dashboard.
+    await page.goto('http://127.0.0.1:5173/admin-login')
+    const admin = page.locator('.adminCard')
+    await admin.getByText('Admin access required').waitFor()
+    assert.equal(await page.locator('.adminReview').count(), 0)
+    await admin.getByRole('button', { name: 'Sign out' }).click()
+    await admin.getByText('Admin sign in').waitFor()
+    await resetPassword(admin, user.email)
+    assert.equal(resets.length, 3)
     await page.close()
     console.log('Authentication passed', width)
   }

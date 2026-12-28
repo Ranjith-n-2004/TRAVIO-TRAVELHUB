@@ -311,7 +311,15 @@ Run the isolated workflow tests with `python backend/manage.py test operators.in
 
 ## Admin dashboard
 
-Sign in with a TRAVIO admin account to open the review centre. Choose **Trips** or **Applications**, then **Pending**. Check the details before choosing **Approve** and **Confirm approval**. Trip approval publishes an eligible departure. Operator approval grants operator access. Rejection requires a reason.
+Open [Admin sign in](http://127.0.0.1:5173/admin-login) with an existing verified TRAVIO administrator account to reach **Overview**. This page has no public registration. Django checks the active administrator role on every protected request. An administrator signing in on the main site continues to the dedicated page.
+
+On either sign-in screen, choose **Forgot password?**, enter the account email and select **Send reset link**. Follow the link in the Firebase email to set a password, then return to sign in. TRAVIO uses the same confirmation for an unknown address. Password reset preserves the existing role and account status.
+
+The dashboard shows active traveller and operator accounts, published upcoming trips, pending reviews and all-time booking totals. Confirmed booking value uses each reservation's original total, excludes cancellations and includes unpaid bookings.
+
+Open **Bookings** to search all reservations by booking number (for example `#12`), trip, destination, agency, name or phone. Filter by confirmed or cancelled status. Records are read-only and include older trips. Use **Refresh** to retrieve the latest results.
+
+To review submissions, choose **Trips** or **Applications**, then **Pending**. Check the details before choosing **Approve** and **Confirm approval**. Trip approval publishes an eligible departure. Operator approval grants operator access. Rejection requires a reason.
 
 Use **Approved** and **Rejected** to check previous decisions. **View trips** opens the public catalogue. If a trip changes during review, refresh the list and check its new details.
 

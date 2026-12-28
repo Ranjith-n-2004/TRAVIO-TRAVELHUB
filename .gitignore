@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 serviceAccountKey.json
+firebase-admin.json
+/backend/staticfiles/
 *-firebase-adminsdk-*.json
 
 # Python and Django

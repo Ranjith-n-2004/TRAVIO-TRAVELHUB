@@ -1,3 +1,4 @@
+import { PolicyLinks } from './Policies'
 import { BrandMark } from './Brand'
 import type { RefObject } from 'react'
 import { accountRequest } from './firebase'
@@ -370,6 +371,7 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
                 </button>
               </div>
             </label>
+            {stage === 'signup' && <PolicyLinks inForm />}
             <button className="primary" disabled={busy}>
               {busy
                 ? 'Please wait...'

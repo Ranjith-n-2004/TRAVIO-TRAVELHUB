@@ -166,7 +166,7 @@ export function MyBookings({
         </div>
       )}
       {!operator && (
-        <>
+        <div className="opHeading journeyHeading">
           <div className="eyebrow">
             <Ticket size={19} />
             TRAVIO JOURNEYS
@@ -177,7 +177,7 @@ export function MyBookings({
               Explore trips <ChevronRight size={16} />
             </button>
           </div>
-        </>
+        </div>
       )}
       <div role="status">{notice}</div>
       {error ? (

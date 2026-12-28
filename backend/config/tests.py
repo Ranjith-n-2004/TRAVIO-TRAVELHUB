@@ -20,3 +20,17 @@ class HealthTests(SimpleTestCase):
         response = self.client.post("/api/health/")
         # HTTP 405 means the URL exists but does not accept this method.
         self.assertEqual(response.status_code, 405)
+
+
+class DefaultAccessTests(SimpleTestCase):
+    def test_new_api_views_require_firebase(self):
+        from rest_framework.decorators import api_view
+        from rest_framework.test import APIRequestFactory
+
+        @api_view(["GET"])
+        def private_example(request):
+            self.fail("An anonymous request reached a private view.")
+
+        response = private_example(APIRequestFactory().get("/"))
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response["WWW-Authenticate"], "Bearer")

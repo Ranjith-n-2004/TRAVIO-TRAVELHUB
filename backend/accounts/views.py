@@ -2,7 +2,7 @@ from django.contrib.auth.hashers import make_password
 from django.views.decorators.cache import never_cache
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .authentication import FirebaseAuthentication, verified_claims
@@ -12,6 +12,8 @@ from .serializers import ProfileSerializer
 
 @api_view(["POST"])
 @authentication_classes([])  # New travellers do not have a local account yet.
+# Registration verifies the token below before a local profile exists.
+@permission_classes([AllowAny])
 def register(request):
     """Create a local profile after the client signs in with Firebase."""
     try:

@@ -22,7 +22,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # BASE_DIR is backend/. The local .env lives one level up, beside requirements.txt.
 # Variables already set in the shell take priority over values from the file.
-load_dotenv(BASE_DIR.parent / ".env", override=False)
+# The production service must supply its own environment, even on a developer PC.
+if os.environ.get("DJANGO_SETTINGS_MODULE") != "config.production":
+    load_dotenv(BASE_DIR.parent / ".env", override=False)
 
 # Use the exact Firebase project ID from the console, not its display name.
 # Leave this blank until sign-in is configured. The health endpoint still works.
@@ -62,6 +64,12 @@ INSTALLED_APPS = [
     'trips',
     'bookings',
 ]
+
+# New API views require a verified, active account unless explicitly public.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.authentication.FirebaseAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+}
 
 # All Django relationships to users should use our Firebase-linked profile.
 AUTH_USER_MODEL = 'accounts.User'

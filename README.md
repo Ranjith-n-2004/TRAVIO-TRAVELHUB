@@ -30,6 +30,12 @@ departure. After a network interruption, check history before submitting again.
 The trip card uses an illustrative [Munnar landscape by ABHIRAM PH](https://unsplash.com/photos/Z_S1ZdDWxrc)
 until trip-specific photos are available.
 
+## Release checks
+
+With both development servers running and a public trip available, run
+`./check-release.ps1` from PowerShell. See the [release checklist](docs/release.md)
+for test scope, production settings and remaining launch decisions.
+
 ## Run the frontend locally
 
 For browser authentication, copy `frontend/.env.example` to

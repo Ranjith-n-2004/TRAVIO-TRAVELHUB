@@ -328,3 +328,184 @@ nav button.active {
     width: 32px;
   }
 }
+
+/* Shared controls for the operator and administration workspaces. */
+.opHeading .opTabs button {
+  background: #052e35ab;
+  border: 1px solid #ffffff45;
+}
+.opHeading .opTabs button[aria-pressed='true'] {
+  background: #fff3d5;
+  color: #103f36;
+  border-color: #fff3d5;
+}
+.opTabs button:hover {
+  border-color: white;
+}
+.marketMetrics .opPanel {
+  border-top: 4px solid var(--teal);
+}
+.marketMetrics .opPanel:nth-child(even) {
+  border-top-color: #ff914e;
+}
+.marketMetrics strong {
+  font-size: clamp(22px, 2.6vw, 32px);
+}
+.opTracking progress {
+  accent-color: var(--teal);
+}
+.opTracking strong,
+.marketMetrics svg,
+.pendingLinks button,
+.opActions,
+.adminReview small,
+.adminReview dt,
+.adminReview .accountLine button {
+  color: var(--teal);
+}
+.pendingLinks button:hover {
+  border-color: var(--teal);
+}
+.reservations:has(.journeyHeading) {
+  padding: 32px 0 0;
+}
+.journeyHeading {
+  margin-bottom: 24px;
+}
+.journeyHeading .sectionTitle {
+  margin: 10px 0 0;
+  flex-wrap: wrap;
+}
+.journeyHeading h2 {
+  margin: 0;
+}
+.journeyHeading .sectionTitle button {
+  background: white;
+  color: #074b40;
+  border-radius: 24px;
+  padding: 10px 16px;
+}
+.ticket {
+  border-inline-start: 5px solid var(--teal);
+}
+.ticket:has(.void) {
+  border-inline-start-color: #a3aaa8;
+}
+
+/* Named internal links keep long addresses out of forms. */
+.wrap.travelFooter {
+  margin: 36px auto;
+}
+.policyLinks,
+.policyHeader,
+.policyHeader a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.policyLinks {
+  font-size: 14px;
+  gap: 10px 20px;
+}
+.policyLinks a,
+.policyHeader a {
+  color: var(--teal);
+  text-decoration: none;
+  font-weight: 650;
+}
+.policyLinks a:hover,
+.policyHeader a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+form .policyLinks {
+  margin: 16px 0;
+  gap: 8px 14px;
+  font-size: 13px;
+}
+.policyLinks small {
+  width: 100%;
+}
+.policyHeader {
+  justify-content: space-between;
+  padding: 18px 0;
+}
+.policyPage {
+  margin: 30px auto 64px;
+}
+.policyPage h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  letter-spacing: -0.04em;
+}
+.policyPage .opHeading p {
+  color: white;
+  max-width: 52ch;
+}
+.policyBody {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 24px;
+}
+.policyBody .policyLinks {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 4px;
+}
+.policyBody a {
+  padding: 14px;
+  border-radius: 12px;
+}
+.policyBody a[aria-current] {
+  background: var(--accent);
+  color: white;
+}
+.policyBody > div {
+  background: var(--surface);
+  padding: clamp(18px, 3vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.policyBody section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 22px;
+}
+.policyBody h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+  letter-spacing: -0.6px;
+}
+.policyBody p {
+  line-height: 1.75;
+  max-width: 72ch;
+}
+@media (max-width: 850px) {
+  .policyBody {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .policyBody .policyLinks {
+    display: flex;
+  }
+  .travelFooter .policyLinks {
+    order: 3;
+    width: 100%;
+  }
+  .policyBody a {
+    padding: 10px;
+  }
+  .policyHeader a {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .policyHeader .brand {
+    font-size: 18px;
+    margin: 0;
+  }
+  .policyHeader svg {
+    max-width: 30px;
+  }
+}

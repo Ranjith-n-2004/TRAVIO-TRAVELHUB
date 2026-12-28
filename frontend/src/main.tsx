@@ -36,6 +36,7 @@ import {
 } from './firebase'
 import { MyBookings, type Booking, money } from './Bookings'
 import { Ticket, CircleCheck } from 'lucide-react'
+import { PolicyLinks, PolicyPage, currentPolicy } from './Policies'
 import { BrandMark } from './Brand'
 import { Account } from './Account'
 import './style.css'
@@ -319,6 +320,7 @@ function GroupEstimate({
               onChange={(e) => setPhone(e.target.value)}
             />
           </label>
+          <PolicyLinks inForm />
           <p>The trip operator will receive these details for this booking.</p>
           <p>
             Confirm for {count} {count === 1 ? 'person' : 'people'}? No payment
@@ -734,12 +736,6 @@ function App() {
                   </button>
                 </div>
               ) : null}
-              <footer className="travelFooter">
-                <strong>TRAVIO</strong>
-                <button onClick={() => window.scrollTo(0, 0)}>
-                  Back to top &uarr;
-                </button>
-              </footer>
             </div>
           </main>
           <dialog
@@ -802,8 +798,28 @@ function App() {
           </dialog>
         </>
       )}
+      {!adminLogin && (
+        <footer className="wrap travelFooter">
+          <strong>TRAVIO</strong>
+          <PolicyLinks />
+          <button onClick={() => window.scrollTo(0, 0)}>
+            Back to top &uarr;
+          </button>
+        </footer>
+      )}
     </>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+if (currentPolicy) {
+  document.title = currentPolicy.title + ' | TRAVIO'
+  try {
+    if (localStorage.getItem('travio.theme') === 'night')
+      document.documentElement.dataset.theme = 'night'
+  } catch {
+    // Policy pages remain readable when browser storage is blocked.
+  }
+}
+createRoot(document.getElementById('root')!).render(
+  currentPolicy ? <PolicyPage /> : <App />,
+)

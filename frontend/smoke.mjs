@@ -5,6 +5,28 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 try {
   const page = await browser.newPage()
+  // The policy pages also work before signup and on a direct reload.
+  for (const width of [320, 1360]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto('http://127.0.0.1:5173/')
+    const links = page.locator('footer a')
+    assert.equal(await links.count(), 3)
+    for (const link of await links.all()) {
+      const title = await link.innerText()
+      await link.click()
+      await page.getByRole('heading', { name: title, exact: true }).waitFor()
+      await page.reload()
+      await page.locator('h1').waitFor()
+      assert.equal(await page.locator('h1').innerText(), title)
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      )
+      await page.getByText('Back to TRAVIO').click()
+      await page.locator('footer').waitFor()
+    }
+  }
   page.setDefaultTimeout(5500)
   for (const width of [1360, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })

@@ -1,49 +1,20 @@
+import { connectTestServer } from './browser-server.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
 // Run through trips.admin_browser so every API call goes to the test database.
 const server = new URL(process.argv[2])
-assert.equal(server.hostname, '127.0.0.1')
-assert(server.port && !['5173', '8000'].includes(server.port))
 const width = Number(process.argv[3])
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const page = await browser.newPage({ viewport: { width, height: 850 } })
 try {
   page.setDefaultTimeout(8000)
-  const user = {
-    localId: 'reviewer',
-    email: 'admin@example.com',
-    emailVerified: true,
-    providerUserInfo: [{ providerId: 'password', email: 'admin@example.com' }],
-  }
-  await page.route('https://**/*', (route) =>
-    route.fulfill({
-      json: route.request().url().includes('accounts:lookup')
-        ? { users: [user] }
-        : {
-            ...user,
-            idToken: 'review-test',
-            refreshToken: 'test-refresh',
-            expiresIn: '3600',
-          },
-    }),
+  const user = await connectTestServer(
+    page,
+    server,
+    'reviewer',
+    'admin@example.com',
   )
-  // LiveServerTestCase shares one in-memory SQLite connection between requests.
-  // Queue test API calls here so concurrent image loads cannot lock that connection.
-  let pending = Promise.resolve()
-  await page.route('**/api/**', (route) => {
-    pending = pending.then(async () => {
-      const req = route.request()
-      const url = new URL(req.url())
-      const response = await route.fetch({
-        url: server.origin + url.pathname + url.search,
-        maxRedirects: 0,
-      })
-      if (!response.ok()) console.error(url.pathname, response.status())
-      await route.fulfill({ response })
-    })
-    return pending
-  })
   await page.goto('http://127.0.0.1:5173/admin-login')
   const click = (name, root = page) =>
     root.getByRole('button', { name, exact: true }).click()

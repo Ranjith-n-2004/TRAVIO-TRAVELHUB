@@ -311,9 +311,15 @@ Run the isolated workflow tests with `python backend/manage.py test operators.in
 
 ## Admin dashboard
 
-Sign in with a TRAVIO admin account to open the review centre. Choose **Trips** or **Operators**, then **Pending**. Check the details before choosing **Approve** and **Confirm approval**. Trip approval publishes an eligible departure. Operator approval grants operator access. Rejection requires a reason.
+Sign in with a TRAVIO admin account to open the review centre. Choose **Trips** or **Applications**, then **Pending**. Check the details before choosing **Approve** and **Confirm approval**. Trip approval publishes an eligible departure. Operator approval grants operator access. Rejection requires a reason.
 
 Use **Approved** and **Rejected** to check previous decisions. **View trips** opens the public catalogue. If a trip changes during review, refresh the list and check its new details.
+
+Open **Accounts** and select **Travellers** or **Operators**. Search by name, agency, phone or email and filter by status. The list excludes pending applicants, administrators and staff. Suspension requires a reason. Each change records the administrator, status, time and note. The latest change is visible on the account card.
+
+Suspension blocks protected TRAVIO requests, including requests from existing sessions. It does not delete the Firebase identity. Suspended operators' trips disappear from public results. Reactivation restores eligible listings. Reservations and their capacity counts remain unchanged.
+
+Run `python backend/manage.py test accounts.integration --settings=config.test_settings` to test access controls and account changes with temporary data.
 
 With Vite running locally on port 5173, run `python backend/manage.py test trips.admin_browser --settings=config.test_settings` to test approval in Edge on desktop and mobile widths. The test uses a temporary Django database and a simulated Firebase identity.
 

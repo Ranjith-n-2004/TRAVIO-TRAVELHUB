@@ -27,9 +27,11 @@ class AdminBrowserTests(LiveServerTestCase):
         admin = User.objects.create(firebase_uid="reviewer", role="admin", email="admin@example.com")
         verify.return_value = {"uid": admin.firebase_uid, "email": admin.email, "email_verified": True}
         for width in (1360, 320):
+            User.objects.create(firebase_uid=f"buyer{width}", name=f"Buyer {width}",
+                                email=f"buyer{width}@example.com")
             owner = User.objects.create(firebase_uid=f"owner{width}", role="operator")
             OperatorApplication.objects.create(
-                applicant=owner, agency_name="Trail Tours", approval_status="approved",
+                applicant=owner, agency_name=f"Trail Tours {width}", approval_status="approved",
                 reviewed_at=timezone.now(), reviewed_by=admin,
             )
             applicant = User.objects.create(firebase_uid=f"applicant{width}", operator_signup=True)

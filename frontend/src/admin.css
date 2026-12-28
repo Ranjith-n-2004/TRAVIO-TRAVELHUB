@@ -65,3 +65,56 @@
     gap: 4px;
   }
 }
+
+.directorySearch,
+.accountLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.directorySearch {
+  margin-bottom: 18px;
+}
+.directorySearch input,
+.directorySearch select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  border-radius: 12px;
+  padding: 12px;
+}
+.directorySearch input {
+  flex: 1 1 245px;
+}
+.accountLine > div {
+  min-width: 0;
+}
+.accountRow .active {
+  background: #d2f6df;
+  color: #12533b;
+}
+.accountRow .suspended {
+  background: #ffe0d6;
+  color: #862e1d;
+}
+.accountRow .decision b,
+.accountRow .decision p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+@media (max-width: 500px) {
+  .directorySearch select,
+  .directorySearch button {
+    flex: 1;
+    padding: 10px;
+    font-size: 14px;
+  }
+  .directorySearch input {
+    flex-basis: 100%;
+  }
+}

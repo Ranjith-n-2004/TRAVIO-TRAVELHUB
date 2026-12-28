@@ -58,3 +58,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     def is_active(self):
         # Derive this from one status field so the two values cannot disagree.
         return self.account_status == self.Status.ACTIVE
+
+
+class AccountStatusChange(models.Model):
+    """Keep an admin-only history without overwriting earlier decisions."""
+
+    account = models.ForeignKey(User, on_delete=models.PROTECT, related_name="status_changes")
+    actor = models.ForeignKey(User, on_delete=models.PROTECT, related_name="admin_actions")
+    status = models.CharField(max_length=16, choices=User.Status)
+    reason = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

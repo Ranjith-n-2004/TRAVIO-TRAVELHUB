@@ -90,7 +90,7 @@ try {
     .locator('img.photoPreview')
     .first()
     .evaluate((img) => img.decode())
-  await click('Operators')
+  await click('Applications')
   const agency = 'New Tours ' + width
   await click('Approve', panel(agency))
   await click('Confirm approval')
@@ -130,7 +130,36 @@ try {
   await page.keyboard.press('Escape')
   await click('Admin dashboard')
   await page.getByText('No pending trips.').waitFor()
-  console.log('Admin review passed', width)
+  await click('Accounts')
+  for (const [section, name] of [
+    ['Travellers', 'Buyer ' + width],
+    ['Operators', 'Trail Tours ' + width],
+  ]) {
+    await click(section)
+    await page.getByLabel('Search accounts').fill(name)
+    await click('Search')
+    const row = panel(name)
+    await row.waitFor()
+    await click('Suspend', row)
+    assert(await row.getByText('Confirm suspension').isDisabled())
+    await click('Cancel', row)
+    await click('Suspend', row)
+    await row.getByLabel('Suspension reason').fill('Test review')
+    await click('Confirm suspension', row)
+    await row.getByText('Suspended', { exact: true }).waitFor()
+    await page.getByLabel('Account status').selectOption('suspended')
+    await click('Reactivate', row)
+    await click('Confirm reactivation', row)
+    await page.getByText('No matching accounts.').waitFor()
+    await page.getByLabel('Account status').selectOption('active')
+    await row.getByText('Active', { exact: true }).waitFor()
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+  }
+  console.log('Admin review and account management passed', width)
 } finally {
   // Let outstanding test requests finish before disposing the browser.
   await page.unrouteAll({ behavior: 'wait' })

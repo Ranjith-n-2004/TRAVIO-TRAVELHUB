@@ -3,6 +3,7 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from accounts.management_api import change_status, directory
 from accounts.views import me, register
 from operators.views import admin_applications, apply, my_application, review_application
 
@@ -17,6 +18,8 @@ urlpatterns = [
     path('api/auth/me/', me, name='me'),
     path('api/operators/application/', my_application, name='my-application'),
     path('api/operators/apply/', apply, name='operator-apply'),
+    path('api/admin/accounts/', directory, name='admin-accounts'),
+    path('api/admin/accounts/<int:pk>/status/', change_status, name='admin-account-status'),
     path('api/admin/operators/applications/', admin_applications, name='admin-applications'),
     path('api/admin/operators/applications/<int:pk>/approve/', review_application,
          {'approve': True}, name='operator-approve'),

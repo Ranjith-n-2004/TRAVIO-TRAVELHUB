@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, RefreshCw, Check, X } from 'lucide-react'
 import { accountRequest } from './firebase'
+import { AccountDirectory } from './AccountDirectory'
 import { ReviewPhotos } from './TripCover'
 import { money } from './Bookings'
 import './operator.css'
@@ -60,6 +61,7 @@ const message = (err: unknown) =>
   err instanceof Error ? err.message : 'Request failed. Please refresh.'
 
 export function Admin({ changed }: { changed: () => void }) {
+  const [directory, showDirectory] = useState(false)
   const [queue, setQueue] = useState<Queue>('Trips')
   const [status, setStatus] = useState<Status>('pending')
   const [page, setPage] = useState(1)
@@ -75,6 +77,7 @@ export function Admin({ changed }: { changed: () => void }) {
   const [reason, setReason] = useState('')
   const path = queues[queue]
   useEffect(() => {
+    if (directory) return
     // Never render a late response in a different queue.
     let active = true
     accountRequest<Page>(path + '?status=' + status + '&page=' + page)
@@ -87,13 +90,14 @@ export function Admin({ changed }: { changed: () => void }) {
     return () => {
       active = false
     }
-  }, [path, status, page, reload])
+  }, [path, status, page, reload, directory])
   function load(next: Queue, filter: Status, index = 1) {
     setData(null)
     choose(null)
     setReason('')
     setNotice('')
     setError('')
+    showDirectory(false)
     setQueue(next)
     setStatus(filter)
     setPage(index)
@@ -134,204 +138,220 @@ export function Admin({ changed }: { changed: () => void }) {
         <div className="eyebrow">
           <ShieldCheck size={19} /> ADMIN DASHBOARD
         </div>
-        <h2>Review centre</h2>
+        <h2>{directory ? 'Manage accounts' : 'Review centre'}</h2>
         <div className="opTabs">
           {(Object.keys(queues) as Queue[]).map((q) => (
             <button
               key={q}
               disabled={busy}
-              aria-pressed={queue === q}
+              aria-pressed={!directory && queue === q}
               onClick={() => load(q, 'pending')}
             >
-              {q}
+              {q === 'Operators' ? 'Applications' : q}
             </button>
           ))}
-        </div>
-      </div>
-      <div className="reviewFilters">
-        {statuses.map((s) => (
           <button
-            key={s}
             disabled={busy}
-            aria-pressed={status === s}
-            onClick={() => load(queue, s)}
+            aria-pressed={directory}
+            onClick={() => showDirectory(true)}
           >
-            {s.charAt(0).toUpperCase() + s.slice(1)}
-            {status === s && data ? ' (' + data.count + ')' : ''}
-          </button>
-        ))}
-        <button disabled={busy} onClick={() => load(queue, status, page)}>
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
-      <div role="status">{notice}</div>
-      {error && !decision && (
-        <p role="alert">
-          {error} <button onClick={() => load(queue, status)}>Try again</button>
-        </p>
-      )}
-      {!data && !error && <p>Loading reviews...</p>}
-      {data?.count === 0 && (
-        <p className="opPanel">
-          No {status} {queue === 'Trips' ? 'trips' : 'operator applications'}.
-        </p>
-      )}
-      {data?.results.map((item) => {
-        const trip = 'title' in item
-        const active = decision?.id === item.id
-        return (
-          <section className="opPanel" key={item.id}>
-            <small>
-              {trip ? 'Trip' : 'Application'} #{item.id} &middot; Submitted{' '}
-              {date(item.created_at)}
-            </small>
-            <h3>{label(item)}</h3>
-            {trip ? (
-              <>
-                <p>
-                  {item.destination} &middot; {item.category} &middot; Operator
-                  #{item.operator_id}
-                </p>
-                <ReviewPhotos trip={item} />
-                <dl>
-                  <div>
-                    <dt>Departure</dt>
-                    <dd>{date(item.departure_at)}</dd>
-                  </div>
-                  <div>
-                    <dt>Return</dt>
-                    <dd>{date(item.return_at)}</dd>
-                  </div>
-                  <div>
-                    <dt>Per traveller</dt>
-                    <dd>{money.format(+item.price_per_person)}</dd>
-                  </div>
-                  <div>
-                    <dt>Capacity</dt>
-                    <dd>{item.capacity} people</dd>
-                  </div>
-                </dl>
-                <strong>Description</strong>
-                <p>{item.description}</p>
-                <strong>Itinerary</strong>
-                <p>{item.itinerary}</p>
-              </>
-            ) : (
-              <>
-                <p>
-                  {item.applicant_name || 'Applicant'} #{item.applicant_id}{' '}
-                  &middot; {item.contact_number}
-                </p>
-                <strong>Business details</strong>
-                <p>{item.business_details}</p>
-              </>
-            )}
-            {item.approval_status !== 'pending' ? (
-              <>
-                <b>
-                  {item.approval_status === 'approved'
-                    ? 'Approved'
-                    : 'Rejected'}{' '}
-                  by admin #{item.reviewed_by_id}
-                </b>{' '}
-                {item.reviewed_at && date(item.reviewed_at)}
-                {item.rejection_reason && <p>{item.rejection_reason}</p>}
-              </>
-            ) : active ? (
-              <div className="decision">
-                <b>
-                  {decision.action === 'reject' ? 'Reject' : 'Approve'}{' '}
-                  {label(item)}?
-                </b>
-                {decision.action === 'reject' ? (
-                  <label>
-                    Reason for rejection
-                    <textarea
-                      rows={3}
-                      disabled={busy}
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </label>
-                ) : (
-                  <p>
-                    {trip
-                      ? 'This publishes the departure to travellers.'
-                      : 'This gives the applicant access to operator tools.'}
-                  </p>
-                )}
-                {error && <p role="alert">{error}</p>}
-                <div className="opActions">
-                  <button
-                    className="primary"
-                    disabled={
-                      busy || (decision.action === 'reject' && !reason.trim())
-                    }
-                    onClick={() => submit(item)}
-                  >
-                    {busy
-                      ? 'Saving...'
-                      : decision.action === 'approve'
-                        ? 'Confirm approval'
-                        : 'Confirm rejection'}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      choose(null)
-                      setError('')
-                      setReason('')
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="opActions">
-                <button
-                  className="primary"
-                  disabled={!!decision}
-                  onClick={() => {
-                    setNotice('')
-                    choose({ id: item.id, action: 'approve' })
-                  }}
-                >
-                  <Check size={17} />
-                  Approve
-                </button>
-                <button
-                  className="danger"
-                  disabled={!!decision}
-                  onClick={() => {
-                    setNotice('')
-                    choose({ id: item.id, action: 'reject' })
-                  }}
-                >
-                  <X size={17} />
-                  Reject
-                </button>
-              </div>
-            )}
-          </section>
-        )
-      })}
-      {data && (data.previous || data.next) && (
-        <div className="pages">
-          <button
-            disabled={busy || !data.previous}
-            onClick={() => load(queue, status, page - 1)}
-          >
-            Previous
-          </button>
-          {page}
-          <button
-            disabled={busy || !data.next}
-            onClick={() => load(queue, status, page + 1)}
-          >
-            Next
+            Accounts
           </button>
         </div>
+      </div>
+      {directory ? (
+        <AccountDirectory changed={changed} setBusy={setBusy} busy={busy} />
+      ) : (
+        <>
+          <div className="reviewFilters">
+            {statuses.map((s) => (
+              <button
+                key={s}
+                disabled={busy}
+                aria-pressed={status === s}
+                onClick={() => load(queue, s)}
+              >
+                {s.charAt(0).toUpperCase() + s.slice(1)}
+                {status === s && data ? ' (' + data.count + ')' : ''}
+              </button>
+            ))}
+            <button disabled={busy} onClick={() => load(queue, status, page)}>
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
+          <div role="status">{notice}</div>
+          {error && !decision && (
+            <p role="alert">
+              {error}{' '}
+              <button onClick={() => load(queue, status)}>Try again</button>
+            </p>
+          )}
+          {!data && !error && <p>Loading reviews...</p>}
+          {data?.count === 0 && (
+            <p className="opPanel">
+              No {status}{' '}
+              {queue === 'Trips' ? 'trips' : 'operator applications'}.
+            </p>
+          )}
+          {data?.results.map((item) => {
+            const trip = 'title' in item
+            const active = decision?.id === item.id
+            return (
+              <section className="opPanel" key={item.id}>
+                <small>
+                  {trip ? 'Trip' : 'Application'} #{item.id} &middot; Submitted{' '}
+                  {date(item.created_at)}
+                </small>
+                <h3>{label(item)}</h3>
+                {trip ? (
+                  <>
+                    <p>
+                      {item.destination} &middot; {item.category} &middot;
+                      Operator #{item.operator_id}
+                    </p>
+                    <ReviewPhotos trip={item} />
+                    <dl>
+                      <div>
+                        <dt>Departure</dt>
+                        <dd>{date(item.departure_at)}</dd>
+                      </div>
+                      <div>
+                        <dt>Return</dt>
+                        <dd>{date(item.return_at)}</dd>
+                      </div>
+                      <div>
+                        <dt>Per traveller</dt>
+                        <dd>{money.format(+item.price_per_person)}</dd>
+                      </div>
+                      <div>
+                        <dt>Capacity</dt>
+                        <dd>{item.capacity} people</dd>
+                      </div>
+                    </dl>
+                    <strong>Description</strong>
+                    <p>{item.description}</p>
+                    <strong>Itinerary</strong>
+                    <p>{item.itinerary}</p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {item.applicant_name || 'Applicant'} #{item.applicant_id}{' '}
+                      &middot; {item.contact_number}
+                    </p>
+                    <strong>Business details</strong>
+                    <p>{item.business_details}</p>
+                  </>
+                )}
+                {item.approval_status !== 'pending' ? (
+                  <>
+                    <b>
+                      {item.approval_status === 'approved'
+                        ? 'Approved'
+                        : 'Rejected'}{' '}
+                      by admin #{item.reviewed_by_id}
+                    </b>{' '}
+                    {item.reviewed_at && date(item.reviewed_at)}
+                    {item.rejection_reason && <p>{item.rejection_reason}</p>}
+                  </>
+                ) : active ? (
+                  <div className="decision">
+                    <b>
+                      {decision.action === 'reject' ? 'Reject' : 'Approve'}{' '}
+                      {label(item)}?
+                    </b>
+                    {decision.action === 'reject' ? (
+                      <label>
+                        Reason for rejection
+                        <textarea
+                          rows={3}
+                          disabled={busy}
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                        />
+                      </label>
+                    ) : (
+                      <p>
+                        {trip
+                          ? 'This publishes the departure to travellers.'
+                          : 'This gives the applicant access to operator tools.'}
+                      </p>
+                    )}
+                    {error && <p role="alert">{error}</p>}
+                    <div className="opActions">
+                      <button
+                        className="primary"
+                        disabled={
+                          busy ||
+                          (decision.action === 'reject' && !reason.trim())
+                        }
+                        onClick={() => submit(item)}
+                      >
+                        {busy
+                          ? 'Saving...'
+                          : decision.action === 'approve'
+                            ? 'Confirm approval'
+                            : 'Confirm rejection'}
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          choose(null)
+                          setError('')
+                          setReason('')
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="opActions">
+                    <button
+                      className="primary"
+                      disabled={!!decision}
+                      onClick={() => {
+                        setNotice('')
+                        choose({ id: item.id, action: 'approve' })
+                      }}
+                    >
+                      <Check size={17} />
+                      Approve
+                    </button>
+                    <button
+                      className="danger"
+                      disabled={!!decision}
+                      onClick={() => {
+                        setNotice('')
+                        choose({ id: item.id, action: 'reject' })
+                      }}
+                    >
+                      <X size={17} />
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </section>
+            )
+          })}
+          {data && (data.previous || data.next) && (
+            <div className="pages">
+              <button
+                disabled={busy || !data.previous}
+                onClick={() => load(queue, status, page - 1)}
+              >
+                Previous
+              </button>
+              {page}
+              <button
+                disabled={busy || !data.next}
+                onClick={() => load(queue, status, page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       )}
     </main>
   )

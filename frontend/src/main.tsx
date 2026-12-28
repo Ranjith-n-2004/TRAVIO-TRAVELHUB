@@ -1,3 +1,4 @@
+// Fallback image hills.jpg: Munnar by ABHIRAM PH, https://unsplash.com/photos/Z_S1ZdDWxrc
 import { PublicCover, TripGallery } from './TripCover'
 import { adminLogin } from './firebase'
 import { Admin } from './Admin'
@@ -13,7 +14,9 @@ import {
   Heart,
   IndianRupee,
   MapPin,
-  MountainSnow,
+  LayoutGrid,
+  List,
+  Compass,
   Search,
   Sun,
   Moon,
@@ -33,9 +36,10 @@ import {
 } from './firebase'
 import { MyBookings, type Booking, money } from './Bookings'
 import { Ticket, CircleCheck } from 'lucide-react'
+import { BrandMark } from './Brand'
 import { Account } from './Account'
-import { Landscape } from './Landscape'
 import './style.css'
+import './design.css'
 
 type Trip = {
   gallery?: string[]
@@ -366,6 +370,8 @@ function App() {
   const [bookings, showBookings] = useState(false)
   const [locked, setLocked] = useState(false)
   const [saved, setSaved] = useState(savedIds)
+  // Keep the same results and filters when changing the card layout.
+  const [compact, setCompact] = useState(false)
   const [onlySaved, setOnlySaved] = useState(false)
   const [selected, select] = useState<Trip | null>(null)
   const [data, setData] = useState<Page | null>(null)
@@ -427,7 +433,7 @@ function App() {
             className="brand"
             onClick={operatorMode ? () => window.scrollTo(0, 0) : reset}
           >
-            <MountainSnow size={33} strokeWidth={2.6} />
+            <BrandMark />
             TRAVIO
           </button>
           {profile?.role === 'admin' ? (
@@ -451,6 +457,7 @@ function App() {
                 }
                 onClick={reset}
               >
+                <Compass size={18} />
                 Explore
               </button>
               <button
@@ -533,16 +540,14 @@ function App() {
         <>
           <main hidden={bookings || adminMode}>
             <section className="hero">
-              <Landscape night={night} />
               <div className="wrap intro">
-                <div className="eyebrow">
-                  {night ? <Moon size={18} /> : <Sun size={18} />} TRIPS FROM
-                  BENGALURU
-                </div>
+                <div className="eyebrow">Trips from Bengaluru</div>
                 <h1>
-                  Where to <em>next?</em>
+                  Find your next
+                  <br />
+                  <em>great escape.</em>
                 </h1>
-                <p>Explore nearby escapes with verified local operators.</p>
+                <p>Discover group trips with local operators.</p>
               </div>
             </section>
             <div className="wrap">
@@ -597,7 +602,7 @@ function App() {
                   Search trips
                 </button>
               </form>
-              <div className="sectionTitle">
+              <div className="sectionTitle discoveryTitle">
                 <h2>
                   {onlySaved
                     ? 'Saved trips'
@@ -620,8 +625,33 @@ function App() {
                           ' available'}
                   </small>
                 )}
+                <div
+                  className="viewOptions"
+                  role="group"
+                  aria-label="Trip layout"
+                >
+                  <button
+                    aria-label="Grid view"
+                    title="Grid view"
+                    aria-pressed={!compact}
+                    onClick={() => setCompact(false)}
+                  >
+                    <LayoutGrid size={18} />
+                  </button>
+                  <button
+                    aria-label="List view"
+                    title="List view"
+                    aria-pressed={compact}
+                    onClick={() => setCompact(true)}
+                  >
+                    <List size={20} />
+                  </button>
+                </div>
               </div>
-              <div aria-live="polite">
+              <div
+                className={compact ? 'tripList' : 'tripGrid'}
+                aria-live="polite"
+              >
                 {error ? (
                   <div className="notice">
                     Couldn’t load trips.{' '}
@@ -667,8 +697,10 @@ function App() {
                         <p>{t.description}</p>
                       </div>
                       <div className="cost">
-                        <strong>{price.format(+t.price_per_person)}</strong>
-                        <small>per person</small>
+                        <div>
+                          <strong>{price.format(+t.price_per_person)}</strong>{' '}
+                          <small>per person</small>
+                        </div>
                         <button
                           className="primary"
                           onClick={() => {
@@ -702,11 +734,11 @@ function App() {
                   </button>
                 </div>
               ) : null}
-              <footer>
-                Illustrative landscape · Munnar by{' '}
-                <a href="https://unsplash.com/photos/Z_S1ZdDWxrc">
-                  ABHIRAM PH on Unsplash
-                </a>
+              <footer className="travelFooter">
+                <strong>TRAVIO</strong>
+                <button onClick={() => window.scrollTo(0, 0)}>
+                  Back to top &uarr;
+                </button>
               </footer>
             </div>
           </main>

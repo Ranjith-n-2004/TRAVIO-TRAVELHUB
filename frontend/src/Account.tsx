@@ -1,3 +1,4 @@
+import { BrandMark } from './Brand'
 import type { RefObject } from 'react'
 import { accountRequest } from './firebase'
 import { createPortal } from 'react-dom'
@@ -10,7 +11,6 @@ import {
   Eye,
   EyeOff,
   LogOut,
-  MountainSnow,
   X,
 } from 'lucide-react'
 import {
@@ -227,7 +227,7 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
         </button>
       )}
       <div className="badge">
-        {standalone ? <ShieldCheck size={29} /> : <MountainSnow size={29} />}
+        {standalone ? <ShieldCheck size={29} /> : <BrandMark size={29} />}
       </div>
       <h2 id="account-heading">{headings[stage]}</h2>
       {!auth ? (
@@ -590,7 +590,7 @@ export function Account({ profile, setProfile, dialog }: AccountProps) {
       <main className="adminEntry">
         <div className="adminCard">
           <div className="entryBrand">
-            <MountainSnow size={28} /> TRAVIO
+            <BrandMark size={28} /> TRAVIO
           </div>
           {panel}
           <a href="/">Back to TRAVIO</a>

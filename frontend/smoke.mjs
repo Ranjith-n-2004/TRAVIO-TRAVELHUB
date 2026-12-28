@@ -16,6 +16,19 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     )
+    // Both views should show the same trips and fit on a phone.
+    const title = await first.locator('h3').innerText()
+    for (const view of ['List view', 'Grid view']) {
+      const button = page.getByRole('button', { name: view })
+      await button.click()
+      assert.equal(await button.getAttribute('aria-pressed'), 'true')
+      assert.equal(await first.locator('h3').innerText(), title)
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      )
+    }
     if (process.env.CAPTURE)
       await page.screenshot({
         path: process.env.CAPTURE + width + '.png',

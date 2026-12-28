@@ -1,0 +1,330 @@
+:root {
+  background: #f8faf9;
+  color: #132f33;
+  --teal: #006962;
+  --accent: #006962;
+  --line: #dfe8e6;
+}
+.wrap {
+  width: min(1180px, 89%);
+}
+nav .brand {
+  letter-spacing: -0.045em;
+  gap: 6px;
+}
+nav button.active {
+  border-color: #f47b38;
+}
+.city svg {
+  color: var(--teal);
+}
+/* Keep the sunrise clear of the text while the image fills the screen. */
+.hero {
+  display: flex;
+  align-items: center;
+  height: clamp(410px, 32vw, 540px);
+  background:
+    linear-gradient(90deg, #052425bb, #07202263 40%, transparent 71%),
+    url('/ghats.webp') center 48% / cover;
+  color: white;
+}
+[data-theme='night'] .hero {
+  box-shadow: inset 0 0 0 1000px #061d3652;
+}
+.hero .intro {
+  padding: 0 0 48px;
+}
+.hero .eyebrow {
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.hero .eyebrow:before {
+  content: '';
+  width: 36px;
+  height: 3px;
+  background: #ff9246;
+  border-radius: 2px;
+}
+.hero h1 {
+  font-size: clamp(60px, 5.6vw, 96px);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  margin: 16px 0;
+}
+.hero h1 em {
+  color: #ffdc9e;
+  letter-spacing: -0.05em;
+  margin: 0;
+  font-size: 1.1em;
+}
+.hero h1 em:after {
+  display: none;
+}
+.hero .intro p {
+  color: white;
+  font-weight: 500;
+  max-width: none;
+}
+.searchForm {
+  margin-top: -50px;
+  box-shadow:
+    0 10px 32px #12313014,
+    0 2px 5px #1231300a;
+}
+.searchForm .primary {
+  background: #d84a10;
+  box-shadow: 0 5px 14px #e8541929;
+}
+.searchForm .primary:hover {
+  background: #b53908;
+}
+.discoveryTitle {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.discoveryTitle > button {
+  color: var(--teal);
+  font-size: 14px;
+}
+.viewOptions {
+  margin-left: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 3px;
+  display: flex;
+}
+.viewOptions button {
+  height: 34px;
+  width: 40px;
+  border-radius: 9px;
+}
+.viewOptions button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+/* Two featured cards fill the row. A larger catalogue fits three across. */
+.tripGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+}
+.tripGrid:has(article:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tripGrid .notice {
+  grid-column: 1/-1;
+}
+.tripGrid article {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #152e3610;
+}
+.tripGrid .photo {
+  width: 100%;
+  aspect-ratio: 2.14;
+  min-height: 205px;
+  border-radius: 0;
+  padding: 16px;
+}
+.tripGrid .duration {
+  left: 16px;
+  bottom: 16px;
+}
+.tripGrid .info {
+  padding: 20px 22px;
+}
+.tripGrid .cost {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+  margin: 0 22px;
+  gap: 6px;
+}
+.tripGrid .cost button {
+  margin: 0;
+  height: 43px;
+  padding: 0 17px;
+}
+.tripGrid strong {
+  font-size: 24px;
+}
+.info h3::first-letter,
+.details h3::first-letter {
+  text-transform: uppercase;
+}
+.tags {
+  text-transform: capitalize;
+}
+.info p {
+  font-size: 15px;
+}
+.travelFooter {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.travelFooter strong {
+  font-size: 18px;
+  color: var(--teal);
+}
+.travelFooter button {
+  margin-left: auto;
+  font-size: 14px;
+}
+.opHeading {
+  background:
+    linear-gradient(90deg, #032e30fa, #063331ba 65%, #093d3855),
+    url('/ghats.webp') center 55% / cover;
+}
+.opPanel,
+.accountBox,
+.ticket {
+  box-shadow: 0 6px 22px #1037350c;
+}
+@media (max-width: 1050px) {
+  .tripGrid:has(article:nth-child(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  nav {
+    gap: 18px;
+  }
+  nav .brand {
+    margin-right: 0;
+  }
+}
+@media (max-width: 850px) {
+  nav .brand {
+    margin-right: auto;
+  }
+  .hero {
+    height: 370px;
+    background-position:
+      center,
+      66% center;
+  }
+  .tripGrid {
+    gap: 16px;
+  }
+  .tripGrid .info {
+    padding: 16px;
+  }
+  .tripGrid .cost {
+    margin: 0 16px;
+  }
+  .tripGrid .cost small {
+    display: block;
+  }
+  .tripGrid .cost button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .tripGrid .photo {
+    min-height: 180px;
+  }
+}
+@media (max-width: 700px) {
+  .tripGrid,
+  .tripGrid:has(article:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero {
+    height: 315px;
+    background-image:
+      linear-gradient(90deg, #042223ce, #09222289 55%, transparent 88%),
+      url('/ghats.webp');
+    background-position:
+      center,
+      72% center;
+  }
+  .hero h1 {
+    font-size: clamp(37px, 10.2vw, 56px);
+    margin: 13px 0;
+  }
+  .hero .intro p {
+    max-width: 60%;
+    font-size: 15px;
+  }
+  .hero .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  .hero .eyebrow:before {
+    width: 20px;
+  }
+  .discoveryTitle {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .discoveryTitle small,
+  .discoveryTitle > button {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .travelFooter {
+    gap: 12px;
+  }
+  nav .lucide-compass {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  /* Use thumbnails in list view to leave room for the dates and price. */
+  .tripList article {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 12px;
+  }
+  .tripList .photo {
+    min-height: 112px;
+    grid-row: 1;
+    padding: 6px;
+  }
+  .tripList .info p,
+  .tripList .duration,
+  .tripList .tags b {
+    display: none;
+  }
+  .tripList .info h3 {
+    font-size: 18px;
+  }
+  .tripList .cost {
+    grid-column: 1/-1;
+  }
+  .tripList .cost small {
+    display: block;
+  }
+  .wrap {
+    width: 92%;
+  }
+  .hero .intro {
+    padding: 0 0 32px 6px;
+  }
+  .searchForm {
+    margin-top: -36px;
+  }
+}
+@media (max-width: 365px) {
+  .searchForm {
+    padding: 12px;
+  }
+  .searchForm label:not(:first-child) svg {
+    display: none;
+  }
+  .viewOptions button {
+    width: 32px;
+  }
+}

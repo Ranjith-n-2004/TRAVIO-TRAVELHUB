@@ -155,6 +155,14 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   )
+  await click('Support')
+  await page.getByText('Pickup ' + width + '?').waitFor()
+  await click('Reply')
+  await page.getByLabel('Your reply').fill('Main gate ' + width)
+  await click('Send reply')
+  await page.getByText('Reply sent.').waitFor()
+  await click('Answered')
+  await page.getByText('Main gate ' + width).waitFor()
   await click('Accounts')
   for (const [section, name] of [
     ['Travellers', 'Buyer ' + width],

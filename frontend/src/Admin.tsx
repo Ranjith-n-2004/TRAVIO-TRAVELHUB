@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck, RefreshCw, Check, X } from 'lucide-react'
 import { accountRequest } from './firebase'
 import { Overview, AdminBookings } from './AdminBookings'
+import { Support } from './Support'
 import { AccountDirectory } from './AccountDirectory'
 import { ReviewPhotos } from './TripCover'
 import { money } from './Bookings'
@@ -63,7 +64,7 @@ const message = (err: unknown) =>
 
 export function Admin({ changed }: { changed: () => void }) {
   const [section, setSection] = useState<
-    'Overview' | 'Reviews' | 'Accounts' | 'Bookings'
+    'Overview' | 'Reviews' | 'Accounts' | 'Bookings' | 'Support'
   >('Overview')
   const [queue, setQueue] = useState<Queue>('Trips')
   const [status, setStatus] = useState<Status>('pending')
@@ -142,13 +143,15 @@ export function Admin({ changed }: { changed: () => void }) {
           <ShieldCheck size={19} /> ADMIN DASHBOARD
         </div>
         <h2>
-          {section === 'Accounts'
-            ? 'Manage accounts'
-            : section === 'Reviews'
-              ? 'Review centre'
-              : section === 'Bookings'
-                ? 'All bookings'
-                : 'Marketplace overview'}
+          {section === 'Support'
+            ? 'Customer support'
+            : section === 'Accounts'
+              ? 'Manage accounts'
+              : section === 'Reviews'
+                ? 'Review centre'
+                : section === 'Bookings'
+                  ? 'All bookings'
+                  : 'Marketplace overview'}
         </h2>
         <div className="opTabs">
           <button
@@ -182,9 +185,18 @@ export function Admin({ changed }: { changed: () => void }) {
           >
             Bookings
           </button>
+          <button
+            disabled={busy}
+            aria-pressed={section === 'Support'}
+            onClick={() => setSection('Support')}
+          >
+            Support
+          </button>
         </div>
       </div>
-      {section === 'Overview' ? (
+      {section === 'Support' ? (
+        <Support />
+      ) : section === 'Overview' ? (
         <Overview
           bookings={() => setSection('Bookings')}
           review={(q) => load(q, 'pending')}

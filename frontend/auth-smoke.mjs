@@ -1,3 +1,5 @@
+import { PDFDocument } from 'pdf-lib'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
@@ -78,9 +80,31 @@ try {
         },
       }),
     )
+    const questions = []
     await page.route('**/api/bookings/**', (route) => {
       const request = route.request()
       assert.equal(request.headers().authorization, 'Bearer mock-token')
+      if (request.url().includes('/7/support/')) {
+        if (request.method() === 'POST') {
+          const q = {
+            id: 1,
+            message: request.postDataJSON().message,
+            created_at: new Date().toISOString(),
+          }
+          questions.push(q)
+          return route.fulfill({ status: 201, json: q })
+        }
+        return route.fulfill({
+          json: {
+            count: questions.length,
+            results: questions,
+            next: null,
+            previous: null,
+          },
+        })
+      }
+      if (request.url().endsWith('/bookings/7/'))
+        return route.fulfill({ json: booking })
       if (request.method() === 'GET')
         return route.fulfill({
           json: {
@@ -112,6 +136,10 @@ try {
       booking = {
         id: 7,
         ...body,
+        agency_name: 'Forest Tours',
+        agency_phone: '9876543210',
+        return_at: trip.return_at,
+        destination: trip.destination,
         title: trip.title,
         departure_at: trip.departure_at,
         unit_price: trip.price_per_person,
@@ -224,6 +252,30 @@ try {
     await page.getByText('Payment pending').waitFor()
     await page.getByText(/Group contact.*Maya Rao/).waitFor()
     assert.equal(writes, 2)
+    assert.equal(
+      await page
+        .getByRole('link', { name: /Call Forest Tours/ })
+        .getAttribute('href'),
+      'tel:9876543210',
+    )
+    const downloading = page.waitForEvent('download', { timeout: 12000 })
+    await page.getByText('Download ticket').click()
+    const pdf = await downloading.catch(async (err) => {
+      console.error(
+        await page.locator('.reservations > [role=status]').allTextContents(),
+      )
+      throw err
+    })
+    assert.equal(pdf.suggestedFilename(), 'TRAVIO-ticket-7.pdf')
+    const documentFile = await PDFDocument.load(
+      await readFile(await pdf.path()),
+    )
+    assert.equal(documentFile.getPageCount(), 1)
+    assert.equal(documentFile.getTitle(), 'TRAVIO booking #7')
+    await page.getByText('TRAVIO support').click()
+    await page.getByLabel('How can we help?').fill('Meeting point?')
+    await page.getByText('Send question').click()
+    await page.getByText('Awaiting reply').waitFor()
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -239,6 +291,7 @@ try {
     await page.getByText('Cancel booking', { exact: true }).click()
     await page.getByText('Confirm cancellation').click()
     await page.getByText('Booking #7 cancelled.').waitFor()
+    assert.equal(await page.getByText('Download ticket').count(), 0)
     await page.getByText('Explore trips', { exact: true }).click()
     await page.getByText('5 places left').waitFor()
 

@@ -40,3 +40,16 @@ class Booking(models.Model):
                 name="booking_cancellation_status",
             ),
         ]
+
+
+class SupportRequest(models.Model):
+    # The reservation identifies the sender. Never trust a caller-supplied traveller ID.
+    booking = models.ForeignKey(Booking, on_delete=models.PROTECT, related_name="support_requests")
+    message = models.CharField(max_length=1500)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reply = models.CharField(max_length=1500, blank=True)
+    replied_at = models.DateTimeField(null=True, blank=True)
+    replied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="support_replies",
+    )

@@ -42,3 +42,15 @@ class OperatorBookingDetails(BookingDetails):
             data["traveller_name"] = instance.traveller.name
             data["traveller_phone"] = instance.traveller.phone
         return data
+
+
+class TravellerBooking(BookingDetails):
+    # Business contact information belongs only on the customer's booking.
+    agency_name = serializers.CharField(read_only=True, allow_null=True)
+    agency_phone = serializers.CharField(read_only=True, allow_null=True)
+    destination = serializers.CharField(source="trip.destination")
+    return_at = serializers.DateTimeField(source="trip.return_at")
+
+    class Meta(BookingDetails.Meta):
+        fields = BookingDetails.Meta.fields + ("agency_name", "agency_phone", "destination", "return_at")
+        read_only_fields = fields

@@ -143,3 +143,84 @@ article.ticket {
 .ticket .info {
   overflow-wrap: anywhere;
 }
+
+.bookingTools,
+.supportThread {
+  grid-column: 1/-1;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.bookingTools,
+.supportButtons,
+.bookingTools a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.bookingTools,
+.bookingTools a,
+.supportButtons {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 650;
+}
+.bookingTools a {
+  gap: 6px;
+}
+.adminReview .supportThread {
+  margin: 24px auto;
+  border: 0;
+}
+.supportButtons {
+  margin-bottom: 12px;
+}
+.supportButtons button:last-child {
+  margin-left: auto;
+}
+.supportButtons button[aria-pressed='true'] {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 10px 16px;
+}
+.supportThread textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+  resize: vertical;
+}
+.supportThread form,
+.supportMessage {
+  margin: 16px 0;
+}
+.supportThread form .supportButtons {
+  margin: 12px 0 0;
+}
+.supportThread form .primary {
+  margin-left: 0;
+}
+.supportMessage {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.supportMessage p {
+  white-space: pre-wrap;
+  display: block;
+  margin: 12px 0;
+}
+.supportAnswer {
+  border-left: 3px solid var(--accent);
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}

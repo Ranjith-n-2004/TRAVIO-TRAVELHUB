@@ -1,3 +1,4 @@
+from django.db.models import OuterRef, Subquery
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import serializers, viewsets
@@ -8,9 +9,10 @@ from rest_framework.response import Response
 
 from accounts.authentication import FirebaseAuthentication
 from accounts.models import User
+from operators.models import OperatorApplication
 from trips.views import IsApprovedOperator
 from .models import Booking
-from .serializers import BookingDetails, OperatorBookingDetails, ReservationInput
+from .serializers import TravellerBooking, OperatorBookingDetails, ReservationInput
 from .services import cancel_booking, reserve
 
 
@@ -36,21 +38,28 @@ class BookingHistory(viewsets.ReadOnlyModelViewSet):
     def cancel(self, request, pk=None):
         # get_object uses the caller's scoped queryset before any write.
         booking = cancel_booking(self.get_object())
-        return Response(self.get_serializer(booking).data)
+        return Response(self.get_serializer(self.get_queryset().get(pk=booking.pk)).data)
 
 
 class MyBookings(BookingHistory):
     permission_classes = [CanBook]
-    serializer_class = BookingDetails
+    serializer_class = TravellerBooking
 
     def get_queryset(self):
-        return Booking.objects.filter(traveller=self.request.user).select_related("trip").order_by("-id")
+        agency = OperatorApplication.objects.filter(
+            applicant_id=OuterRef("trip__operator_id"), approval_status="approved",
+            applicant__account_status=User.Status.ACTIVE, applicant__role=User.Role.OPERATOR,
+        )
+        return Booking.objects.filter(traveller=self.request.user).select_related("trip").annotate(
+            agency_name=Subquery(agency.values("agency_name")[:1]),
+            agency_phone=Subquery(agency.values("contact_number")[:1]),
+        ).order_by("-id")
 
     def create(self, request):
         form = ReservationInput(data=request.data)
         form.is_valid(raise_exception=True)
         booking = reserve(request.user, **form.validated_data)
-        return Response(self.get_serializer(booking).data, status=201)
+        return Response(self.get_serializer(self.get_queryset().get(pk=booking.pk)).data, status=201)
 
 
 class OperatorBookings(BookingHistory):

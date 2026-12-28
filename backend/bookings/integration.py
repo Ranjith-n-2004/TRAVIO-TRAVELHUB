@@ -187,3 +187,48 @@ class BookingFlowTests(TestCase):
         self.owner.save(update_fields=["account_status"])
         self.assertEqual(self.client.get(stats).json()["published"], 0)
         self.assertEqual(self.client.get(url).json()["count"], 2)
+
+    def test_booking_contact_is_scoped_and_current(self):
+        OperatorApplication.objects.filter(applicant=self.owner).update(
+            agency_name="Trail Tours", contact_number="9876543210",
+        )
+        row = self.reserve().json()
+        url = f"/api/bookings/{row['id']}/"
+        self.assertEqual(row["agency_name"], "Trail Tours")
+        self.assertEqual(self.client.get(url).json()["agency_phone"], "9876543210")
+        self.assertNotIn("agency_phone", self.client.get(self.public).json())
+        self.client.force_authenticate(User.objects.create(firebase_uid="other-buyer"))
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_authenticate(self.traveller)
+        User.objects.filter(pk=self.owner.pk).update(account_status="suspended")
+        self.assertIsNone(self.client.get(url).json()["agency_phone"])
+
+    def test_support_is_private_and_replies_are_preserved(self):
+        pk = self.reserve().json()["id"]
+        url = f"/api/bookings/{pk}/support/"
+        inbox = "/api/admin/support/"
+        self.assertEqual(self.client.post(url, {"message": "  "}).status_code, 400)
+        self.assertEqual(self.client.post(url, {"message": "a" * 1501}).status_code, 400)
+        answer = self.client.post(url, {"message": "Meeting point?", "reply": "fake"})
+        self.assertEqual(answer.status_code, 201)
+        self.assertEqual(answer.json()["reply"], "")
+        reply = inbox + str(answer.json()["id"]) + "/reply/"
+        self.assertEqual(self.client.get(inbox).status_code, 403)
+        self.assertEqual(self.client.post(reply, {"message": "fake"}).status_code, 403)
+        self.client.force_authenticate(User.objects.create(firebase_uid="stranger"))
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {"message": "hello"}).status_code, 404)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.get(inbox).status_code, 403)
+        self.client.force_authenticate(User.objects.get(role="admin"))
+        self.assertEqual(self.client.get(inbox).json()["count"], 1)
+        self.assertEqual(self.client.post(reply, {"message": "Main gate"}).status_code, 200)
+        self.assertEqual(self.client.post(reply, {"message": "Replace"}).status_code, 409)
+        self.assertEqual(self.client.get(inbox).json()["count"], 0)
+        self.assertEqual(self.client.get(inbox + "?status=answered").json()["count"], 1)
+        self.client.force_authenticate(self.traveller)
+        self.client.post(f"/api/bookings/{pk}/cancel/")
+        self.assertEqual(self.client.get(url).json()["results"][0]["reply"], "Main gate")
+        self.assertIn("no-store", self.client.get(url)["Cache-Control"])
+        self.assertEqual(self.client.post(url, {"message": "Cancellation?"}).status_code, 201)

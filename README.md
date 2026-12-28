@@ -222,6 +222,14 @@ and `max_price` (inclusive INR per person). For example,
 Run the isolated trip flow tests with
 `python backend/manage.py test trips.integration --settings=config.test_settings`.
 
+### Tickets and booking support
+
+Open **My bookings** and choose **Download ticket** on a confirmed booking. TRAVIO fetches its latest details before building a PDF locally in the browser. Keep it private because it contains group contact information. The PDF records the booking at download time. Always check the live reservation for cancellations or schedule changes. Payment status is shown separately.
+
+**Call** uses the approved agency's contact number when the operator is active. **TRAVIO support** accepts questions for both confirmed and cancelled bookings. Return to the same booking and use **Refresh** to read replies. Follow-up questions create new requests.
+
+Admins open **Support > Open** to reply. Answered requests remain under **Answered**. Each question accepts a single reply, visible to its owner and administrators. No emails are sent.
+
 ### Group reservations
 
 Use the Firebase Bearer token for each request. Only traveller accounts can make personal reservations. Operators use separate accounts to book personal trips. Prices are in INR. One POST creates

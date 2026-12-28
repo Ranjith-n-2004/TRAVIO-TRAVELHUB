@@ -7,6 +7,8 @@ import {
   ChevronLeft,
 } from 'lucide-react'
 import { accountRequest } from './firebase'
+import { Support } from './Support'
+import { Download, Phone, MessageCircle } from 'lucide-react'
 import './bookings.css'
 
 export type Booking = {
@@ -14,6 +16,10 @@ export type Booking = {
   created_at?: string
   traveller_name?: string
   traveller_phone?: string
+  agency_name?: string | null
+  agency_phone?: string | null
+  destination?: string
+  return_at?: string
   trip_id: number
   title: string
   departure_at: string
@@ -63,11 +69,35 @@ export function MyBookings({
   const [pending, ask] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [help, setHelp] = useState<number | null>(null)
+
+  async function download(id: number) {
+    setBusy(true)
+    setNotice('')
+    try {
+      // Recheck ownership and current status before creating a ticket from live details.
+      const { downloadTicket } = await import('./ticket')
+      const latest = await accountRequest<Booking>('bookings/' + id + '/')
+      if (latest.booking_status !== 'confirmed') {
+        setReload((x) => x + 1)
+        setNotice('This reservation is no longer confirmed.')
+        return
+      }
+      await downloadTicket(latest)
+    } catch (err) {
+      setNotice(
+        err instanceof Error ? err.message : 'Could not download the ticket.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
     // Ignore a previous page response when the user switches pages or signs out.
     let active = true
     setData(null)
+    setHelp(null)
     setError('')
     ask(null)
     accountRequest<HistoryPage>(endpoint + '?page=' + page + filter)
@@ -230,6 +260,31 @@ export function MyBookings({
                   </button>
                 )}
               </div>
+              {!operator && (
+                <div className="bookingTools">
+                  {item.agency_phone && (
+                    <a href={'tel:' + item.agency_phone}>
+                      <Phone size={16} />
+                      Call {item.agency_name || 'operator'} &middot;{' '}
+                      {item.agency_phone}
+                    </a>
+                  )}
+                  {!cancelled && (
+                    <button disabled={busy} onClick={() => download(item.id)}>
+                      <Download size={16} />
+                      Download ticket
+                    </button>
+                  )}
+                  <button
+                    aria-expanded={help === item.id}
+                    onClick={() => setHelp(help === item.id ? null : item.id)}
+                  >
+                    <MessageCircle size={16} />
+                    TRAVIO support
+                  </button>
+                </div>
+              )}
+              {!operator && help === item.id && <Support booking={item.id} />}
               {pending === item.id && (
                 <div className="confirmCancel">
                   <p>Cancel booking #{item.id} for the whole group?</p>
